@@ -86,6 +86,22 @@ struct AuditFilterTests {
     }
 }
 
+@Suite("Tall scripts")
+struct TallScriptTests {
+    private func finding(_ kind: AuditFinding.Kind, _ label: String) -> AuditFinding {
+        AuditFinding(kind: kind, frame: CGRect(x: 0, y: 0, width: 40, height: 24), hasElement: true, label: label,
+                     identifier: "", summary: "", detail: "")
+    }
+
+    @Test func onlyTextClippedOnDevanagariOrBengaliIsSetAside() {
+        #expect(AuditFilter.isTallScriptOverhang(finding(.textClipped, "बिल्ड")))
+        #expect(AuditFilter.isTallScriptOverhang(finding(.textClipped, "পরীক্ষা")))
+        #expect(!AuditFilter.isTallScriptOverhang(finding(.textClipped, "Build")))
+        #expect(!AuditFilter.isTallScriptOverhang(finding(.textClipped, "إصدار")))
+        #expect(!AuditFilter.isTallScriptOverhang(finding(.dynamicType, "बिल्ड")))
+    }
+}
+
 @Suite("Audit retries")
 struct AuditRetryTests {
     @Test func onlyTheAuditTimeoutIsRetried() {

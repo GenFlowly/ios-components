@@ -76,7 +76,16 @@ public enum AuditFilter {
         // The system keyboard and its prediction bar.
         if finding.detail.contains("TUIPrediction") || finding.detail.contains("UIKeyboard") { return true }
         if scene.keyboard != .zero, scene.keyboard.contains(frame) { return true }
+        if isTallScriptOverhang(finding) { return true }
         return false
+    }
+
+    /// "Text clipped" on Devanagari or Bengali text. The audit counts vowel signs that rise above the line box, such as
+    /// the ि in बिल्ड, as clipped, though nothing is cut at any size: Settings in Hindi at the largest size shows every
+    /// sign whole. Clipping in these languages still shows up in the other languages' walks, which use the same layout.
+    public static func isTallScriptOverhang(_ finding: AuditFinding) -> Bool {
+        guard finding.kind == .textClipped else { return false }
+        return finding.label.unicodeScalars.contains { (0x0900...0x09FF).contains($0.value) }
     }
 }
 

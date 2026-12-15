@@ -48,17 +48,20 @@ open class AuditedUITestCase: XCTestCase {
     /// Apple's audit on the current screen. A finding has to show up on two passes two seconds apart to count:
     /// right after a scroll or a focus change, the accessibility tree can still hold the old frames, and the audit
     /// then reads contrast for text over pixels that belong to something else. Real defects show on every pass.
-    /// In the bounded-string configuration it also fails on visible text that skipped the String Catalog.
+    /// The bounded-string configuration only checks for visible text that skipped the String Catalog: its `[# … #]`
+    /// brackets lengthen every string, so layout findings there come from the brackets. The nine languages cover
+    /// layout.
     public func audit(_ screen: String, file: StaticString = #filePath, line: UInt = #line) throws {
         waitForStillness()
-        let first = try findings()
-        var problems = first
-        if !first.isEmpty {
-            sleep(2)
-            problems = try findings()
-        }
+        var problems: [String]
         if configuration.boundedStrings {
-            problems += hardcodedText().map { "Hardcoded text: \($0)" }
+            problems = hardcodedText().map { "Hardcoded text: \($0)" }
+        } else {
+            problems = try findings()
+            if !problems.isEmpty {
+                sleep(2)
+                problems = try findings()
+            }
         }
         guard !problems.isEmpty else { return }
         screenshot("audit-failed-\(screen)-\(configuration)")

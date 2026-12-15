@@ -43,7 +43,9 @@ extension Theme {
             body: .system(.body),
             callout: .system(.callout),
             caption: .system(.caption),
-            label: .system(.caption2, weight: .medium)
+            // Caption, where Unbiase AI has caption 2: the theme check refuses caption 2, which Apple's audit reports
+            // as only partly following Dynamic Type.
+            label: .system(.caption, weight: .medium)
         ),
         spacing: Scale(xs: 4, s: 8, m: 12, l: 16, xl: 24),
         radii: Scale(xs: 4, s: 4, m: 6, l: 10, xl: 14)

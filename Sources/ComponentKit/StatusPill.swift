@@ -22,6 +22,7 @@ public struct StatusPill: View {
     private let text: String
     private let kind: Kind
     @Environment(\.theme) private var theme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     /// - Parameters:
     ///   - text: The status, already localized. Keep it to a few words.
@@ -44,10 +45,30 @@ public struct StatusPill: View {
         .themeFont(.label)
         .padding(.horizontal, theme.spacing.s)
         .padding(.vertical, theme.spacing.xs)
-        .background(theme.colors.surface, in: Capsule())
-        .overlay(Capsule().strokeBorder(theme.colors.border))
+        .background { outline(fill: true) }
+        .overlay { outline(fill: false) }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(text))
+    }
+}
+
+private extension StatusPill {
+    /// The pill's surface (`fill`) or its border: a capsule, or at accessibility sizes, where the status can wrap onto
+    /// more lines, a rounded rectangle, as a capsule's round ends would cut into the corners of the text.
+    @ViewBuilder func outline(fill: Bool) -> some View {
+        if RowLayout(dynamicTypeSize: dynamicTypeSize).stacks {
+            painted(RoundedRectangle(cornerRadius: theme.radii.m, style: .continuous), fill: fill)
+        } else {
+            painted(Capsule(), fill: fill)
+        }
+    }
+
+    @ViewBuilder func painted(_ shape: some InsettableShape, fill: Bool) -> some View {
+        if fill {
+            shape.fill(theme.colors.surface)
+        } else {
+            shape.strokeBorder(theme.colors.border)
+        }
     }
 }
 

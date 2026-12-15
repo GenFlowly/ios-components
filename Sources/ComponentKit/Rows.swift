@@ -49,16 +49,24 @@ public struct RowGroup<Content: View>: View {
 }
 
 /// A label with its value beside it. At accessibility text sizes the value goes under the label, as in iOS
-/// Settings: side by side, the two would split the width and break short words.
+/// Settings: side by side, the two would split the width and break short words. VoiceOver reads the row as one
+/// element; given plain text, the title is its label and the value its value, as in iOS Settings.
 public struct ValueRow<Label: View, Value: View>: View {
     private let label: Label
     private let value: Value
+    /// The title and value as text, when the row was made from text: VoiceOver's label and value.
+    let spoken: (label: String, value: String)?
     @Environment(\.theme) private var theme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     public init(@ViewBuilder label: () -> Label, @ViewBuilder value: () -> Value) {
-        self.label = label()
-        self.value = value()
+        self.init(label: label(), value: value(), spoken: nil)
+    }
+
+    init(label: Label, value: Value, spoken: (label: String, value: String)?) {
+        self.label = label
+        self.value = value
+        self.spoken = spoken
     }
 
     public var body: some View {
@@ -80,7 +88,7 @@ public struct ValueRow<Label: View, Value: View>: View {
             }
         }
         .rowPadding()
-        .accessibilityElement(children: .combine)
+        .modifier(ValueRowAccessibility(spoken: spoken))
     }
 }
 
@@ -89,7 +97,24 @@ public extension ValueRow where Label == Text, Value == Text {
     ///   - title: What the value is, already localized.
     ///   - value: The value, formatted and localized.
     init(_ title: String, value: String) {
-        self.init(label: { Text(title) }, value: { Text(value) })
+        self.init(label: Text(title), value: Text(value), spoken: (title, value))
+    }
+}
+
+/// A value row as one VoiceOver element. Joined into one label, a title and a value such as "版本、1.0" fail the
+/// audit as not human-readable, so text rows give them as the label and the value.
+private struct ValueRowAccessibility: ViewModifier {
+    let spoken: (label: String, value: String)?
+
+    func body(content: Content) -> some View {
+        if let spoken {
+            content
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text(spoken.label))
+                .accessibilityValue(Text(spoken.value))
+        } else {
+            content.accessibilityElement(children: .combine)
+        }
     }
 }
 

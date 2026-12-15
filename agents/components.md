@@ -6,6 +6,11 @@ also has, propose it for the library instead of copying it. The app's own views 
 every control, tap targets of 44 × 44 points or more, text that grows with Dynamic Type, Reduce Motion respected, and
 another way to do anything a gesture does.
 
+Components take their text already localized, as a `String`, and so should `.navigationTitle`. Pass
+`LocalizedStringResource("…", comment: "…").string(in: locale)`, with `locale` from `@Environment(\.locale)`, so the
+text follows the in-app language choice at once, on screens under the one showing too. `String(localized:)` stays in
+the language the app launched in, and a `Text` title isn't redrawn on a screen that's covered.
+
 This list is generated from the components' doc comments (`scripts/components_block.py`).
 
 ### ComponentKit
@@ -31,7 +36,7 @@ This list is generated from the components' doc comments (`scripts/components_bl
 - `LoadingStateView`: What a screen shows while its content loads: a spinner and what's loading.
 - `StatusPill`: A small rounded status beside a title: "Connected", "Not set up", "Needs attention".
 - `Toast`: A short message that confirms something happened, optionally with one action such as Undo.
-- `ToastView`: How a toast looks: the message in the background colour on a text-coloured bar, an optional symbol before it and an optional action after it.
+- `ToastView`: How a toast looks: the message in the background colour on a text-coloured bar, an optional symbol before it and an optional action after it, or under it at accessibility text sizes.
 - `.toast(…)`: Shows `toast` at the bottom of this view, announces it to VoiceOver, and takes it away after its duration or once its action runs.
 
 ### GestureKit

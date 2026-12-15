@@ -75,4 +75,13 @@ struct RowLayoutTests {
         #expect(!RowLayout(dynamicTypeSize: .xxxLarge).stacks)
         #expect(RowLayout(dynamicTypeSize: .accessibility1).stacks)
     }
+
+    /// A text row gives VoiceOver its title as the label and its value as the value; a row of other views joins them.
+    @MainActor
+    @Test func aTextValueRowSpeaksItsTitleAndValueApart() {
+        let row = ValueRow("版本", value: "1.0")
+        #expect(row.spoken?.label == "版本")
+        #expect(row.spoken?.value == "1.0")
+        #expect(ValueRow(label: { Image(systemName: "icloud") }, value: { Text(verbatim: "On") }).spoken == nil)
+    }
 }

@@ -27,9 +27,9 @@ private func passingColors(textSecondary: Color? = nil, surface: Color? = nil, p
     )
 }
 
-private func theme(_ colors: Theme.Colors) -> Theme {
+private func theme(_ colors: Theme.Colors, label: TextStyle = .system(.body)) -> Theme {
     let body = TextStyle.system(.body)
-    let fonts = Theme.Fonts(largeTitle: body, title: body, headline: body, body: body, callout: body, caption: body, label: body)
+    let fonts = Theme.Fonts(largeTitle: body, title: body, headline: body, body: body, callout: body, caption: body, label: label)
     let scale = Theme.Scale(xs: 2, s: 4, m: 8, l: 16, xl: 24)
     return Theme(colors: colors, fonts: fonts, spacing: scale, radii: scale)
 }
@@ -99,6 +99,14 @@ struct ThemeCheckTests {
         #expect(problems == ["accentLearnt on paper in light: 1.41:1, needs 3.0:1"], "\(problems)")
         let good = ThemeChecks.AppPair("blue on white", foreground: deepBlue, background: white, need: .text)
         #expect(ThemeChecks.problems(for: theme(passingColors()), appPairs: [good]) == [])
+    }
+
+    @Test func aCaption2RoleIsReportedNamingTheRole() {
+        let problems = ThemeChecks.problems(for: theme(passingColors(), label: .system(.caption2, weight: .medium)), schemes: [.light])
+        #expect(problems == ["The label font scales with caption 2, which Apple's accessibility audit reports as only partly following Dynamic Type: use caption or a larger style."], "\(problems)")
+        let custom = theme(passingColors(), label: .custom("Avenir Next", size: 11, relativeTo: .caption2))
+        #expect(ThemeChecks.problems(for: custom, schemes: [.light]).count == 1)
+        #expect(ThemeChecks.problems(for: theme(passingColors(), label: .system(.caption, weight: .medium)), schemes: [.light]) == [])
     }
 
     @Test func increasedContrastIsNamed() {

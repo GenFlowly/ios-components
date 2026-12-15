@@ -2,7 +2,8 @@ import DesignKit
 import SwiftUI
 
 /// Holds an app's theme to WCAG AA: every pairing the library's components draw, plus the app's own pairings, in
-/// light and dark. Use it in the app's unit tests:
+/// light and dark; and its text roles to Dynamic Type styles Apple's accessibility audit accepts. Use it in the app's
+/// unit tests:
 ///
 ///     #expect(ThemeChecks.problems(for: .app, appPairs: AppTheme.pairs).isEmpty)
 public enum ThemeChecks {
@@ -33,6 +34,9 @@ public enum ThemeChecks {
             return ["The theme is the missing-theme stand-in: build the app's Theme in AppTheme.swift and set it with .theme(_:)."]
         }
         var problems: [String] = []
+        for role in Theme.Fonts.Role.allCases where theme.fonts[role].relativeTo == .caption2 {
+            problems.append("The \(role.rawValue) font scales with caption 2, which Apple's accessibility audit reports as only partly following Dynamic Type: use caption or a larger style.")
+        }
         for scheme in schemes {
             let appearance = name(of: scheme, contrast)
             for role in Theme.Colors.Role.allCases where resolve(theme.colors[role], scheme, contrast).opacity == 0 {

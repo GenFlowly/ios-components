@@ -64,11 +64,13 @@ public struct Toast: Identifiable, Equatable {
 }
 
 /// How a toast looks: the message in the background colour on a text-coloured bar, an optional symbol before it and
-/// an optional action after it. `.toast(_:)` shows one; use this directly only to place a toast yourself.
+/// an optional action after it, or under it at accessibility text sizes. `.toast(_:)` shows one; use this directly
+/// only to place a toast yourself.
 public struct ToastView: View {
     private let toast: Toast
     private let onAction: @MainActor () -> Void
     @Environment(\.theme) private var theme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     /// - Parameters:
     ///   - toast: What to show.
@@ -79,6 +81,33 @@ public struct ToastView: View {
     }
 
     public var body: some View {
+        let stacks = RowLayout(dynamicTypeSize: dynamicTypeSize).stacks
+        Group {
+            // At accessibility sizes the action goes under the message, as a row's value goes under its label: side
+            // by side, a wide action title ("取り消す") leaves the message a sliver.
+            if stacks {
+                VStack(alignment: .trailing, spacing: theme.spacing.xs) {
+                    messageLine
+                    actionButton
+                }
+            } else {
+                HStack(spacing: theme.spacing.m) {
+                    messageLine
+                    actionButton
+                }
+            }
+        }
+        .foregroundStyle(theme.colors.background)
+        .padding(.leading, theme.spacing.l)
+        // A button beside the message brings its own padding; text at the edge, or a button under it, gets the bar's.
+        .padding(.trailing, toast.actionTitle == nil || stacks ? theme.spacing.l : theme.spacing.xs)
+        .padding(.vertical, theme.spacing.s)
+        .frame(minHeight: 44) // values: minimum tap target
+        .background(theme.colors.textPrimary, in: RoundedRectangle(cornerRadius: theme.radii.l, style: .continuous))
+        .accessibilityElement(children: .contain)
+    }
+
+    private var messageLine: some View {
         HStack(spacing: theme.spacing.m) {
             if let systemImage = toast.systemImage {
                 Image(systemName: systemImage)
@@ -88,27 +117,23 @@ public struct ToastView: View {
             Text(toast.message)
                 .themeFont(.callout)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            if let title = toast.actionTitle {
-                Button {
-                    toast.action?()
-                    onAction()
-                } label: {
-                    actionText(title)
-                        .themeFont(.headline)
-                        .padding(.horizontal, theme.spacing.s)
-                        .frame(minWidth: 44, minHeight: 44) // values: minimum tap target
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-            }
         }
-        .foregroundStyle(theme.colors.background)
-        .padding(.leading, theme.spacing.l)
-        .padding(.trailing, toast.actionTitle == nil ? theme.spacing.l : theme.spacing.xs)
-        .padding(.vertical, theme.spacing.s)
-        .frame(minHeight: 44) // values: minimum tap target
-        .background(theme.colors.textPrimary, in: RoundedRectangle(cornerRadius: theme.radii.l, style: .continuous))
-        .accessibilityElement(children: .contain)
+    }
+
+    @ViewBuilder private var actionButton: some View {
+        if let title = toast.actionTitle {
+            Button {
+                toast.action?()
+                onAction()
+            } label: {
+                actionText(title)
+                    .themeFont(.headline)
+                    .padding(.horizontal, theme.spacing.s)
+                    .frame(minWidth: 44, minHeight: 44) // values: minimum tap target
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
     }
 
     private func actionText(_ title: Toast.ActionTitle) -> Text {

@@ -77,7 +77,11 @@ jobs:
             -destination "platform=iOS Simulator,name=$IOS_TEST_DEVICE" \
             -enableCodeCoverage YES -resultBundlePath build/package.xcresult
 
+      # A missing screenshot reference fails instead of being recorded on the runner. xcodebuild hands the tests only
+      # the variables prefixed TEST_RUNNER_, without the prefix.
       - name: Gallery tests
+        env:
+          TEST_RUNNER_SNAPSHOT_TESTING_RECORD: never
         run: |
           xcodebuild test -project Gallery/Gallery.xcodeproj -scheme Gallery \
             -destination "platform=iOS Simulator,name=$IOS_TEST_DEVICE" \

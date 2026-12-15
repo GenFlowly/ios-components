@@ -53,6 +53,12 @@ struct GalleryRoot: View {
                     Text(verbatim: "Theme")
                 }
                 .accessibilityIdentifier("gallery.page.theme")
+                NavigationLink {
+                    GesturesPage()
+                } label: {
+                    Text(verbatim: "Gestures")
+                }
+                .accessibilityIdentifier("gallery.page.gestures")
             }
             .navigationTitle(Text(verbatim: "Gallery"))
             .navigationDestination(for: String.self) { _ in ThemePage() }

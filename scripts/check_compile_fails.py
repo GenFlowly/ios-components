@@ -18,6 +18,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 TARGET = "arm64-apple-ios18.0-simulator"
+BUNDLE_ACCESSOR = "import Foundation\n\nextension Foundation.Bundle {\n    static let module = Bundle.main\n}\n"
 
 
 @dataclass(frozen=True)
@@ -62,9 +63,21 @@ def swiftc(sdk: str, *arguments: str) -> list[str]:
     return ["xcrun", "swiftc", "-sdk", sdk, "-target", TARGET, "-swift-version", "6", *arguments]
 
 
+def sources_of(root: Path, module: str, build: Path) -> list[str]:
+    """The module's Swift files. A module with a Resources folder reads `Bundle.module`, which SwiftPM generates and
+    swiftc alone doesn't, so it gets a stand-in."""
+    folder = root / "Sources" / module
+    sources = sorted(str(p) for p in folder.rglob("*.swift"))
+    if (folder / "Resources").is_dir():
+        accessor = build / f"{module}_resource_bundle_accessor.swift"
+        accessor.write_text(BUNDLE_ACCESSOR, encoding="utf-8")
+        sources.append(str(accessor))
+    return sources
+
+
 def check(case: Case, package: dict, root: Path, sdk: str, build: Path) -> str | None:
     for module in dependency_order(package, case.module):
-        sources = sorted(str(p) for p in (root / "Sources" / module).rglob("*.swift"))
+        sources = sources_of(root, module, build)
         built = run(swiftc(sdk, "-parse-as-library", "-emit-module", "-module-name", module,
                            "-emit-module-path", str(build / f"{module}.swiftmodule"), "-I", str(build), *sources))
         if built.returncode != 0:

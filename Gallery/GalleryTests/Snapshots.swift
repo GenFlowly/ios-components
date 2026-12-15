@@ -50,6 +50,7 @@ func assertComponentSnapshots<V: View>(
                 .environment(\.colorScheme, configuration.colorScheme)
                 .environment(\.dynamicTypeSize, configuration.dynamicTypeSize)
                 .theme(theme.theme)
+                .galleryTheme(theme)
             // Text at the largest sizes measures short on a first layout now and then; lay it out once first.
             let warmUp = UIHostingController(rootView: hosted)
             _ = warmUp.sizeThatFits(in: CGSize(width: width, height: .greatestFiniteMagnitude))

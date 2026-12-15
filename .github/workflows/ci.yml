@@ -33,6 +33,8 @@ jobs:
         run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'
       - name: No colour, font or spacing values in library code
         run: python3 scripts/check_values.py
+      - name: The components block for apps' AGENTS.md matches the doc comments
+        run: python3 scripts/components_block.py --check
 
   package:
     name: Package and gallery tests

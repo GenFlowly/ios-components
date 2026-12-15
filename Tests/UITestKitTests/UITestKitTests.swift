@@ -65,6 +65,8 @@ struct AuditFilterTests {
         #expect(AuditFilter.isSystemOwned(AuditFinding(kind: .dynamicType, frame: CGRect(x: 350, y: 70, width: 40, height: 30)), in: AuditScene(window: window, navigationBar: bar)))
         #expect(AuditFilter.isSystemOwned(AuditFinding(kind: .elementDetection, frame: .zero, hasElement: false), in: AuditScene(window: window, tabBar: CGRect(x: 0, y: 790, width: 402, height: 84))))
         #expect(!AuditFilter.isSystemOwned(AuditFinding(kind: .elementDetection, frame: .zero, hasElement: false), in: AuditScene(window: window)))
+        #expect(AuditFilter.isSystemOwned(AuditFinding(kind: .contrast, frame: .zero, hasElement: false), in: AuditScene(window: window, tabBar: CGRect(x: 0, y: 790, width: 402, height: 84))))
+        #expect(!AuditFilter.isSystemOwned(AuditFinding(kind: .contrast, frame: .zero, hasElement: false), in: AuditScene(window: window)))
         #expect(AuditFilter.isSystemOwned(AuditFinding(kind: .hitRegion, frame: .zero, detail: "<TUIPredictionView>"), in: AuditScene(window: window)))
         #expect(AuditFilter.isSystemOwned(AuditFinding(kind: .hitRegion, frame: CGRect(x: 10, y: 600, width: 30, height: 30)), in: AuditScene(window: window, keyboard: CGRect(x: 0, y: 500, width: 402, height: 374))))
         #expect(!AuditFilter.isSystemOwned(AuditFinding(kind: .hitRegion, frame: CGRect(x: 10, y: 300, width: 30, height: 30)), in: AuditScene(window: window)))
@@ -93,12 +95,27 @@ struct TallScriptTests {
                      identifier: "", summary: "", detail: "")
     }
 
-    @Test func onlyTextClippedOnDevanagariOrBengaliIsSetAside() {
-        #expect(AuditFilter.isTallScriptOverhang(finding(.textClipped, "बिल्ड")))
-        #expect(AuditFilter.isTallScriptOverhang(finding(.textClipped, "পরীক্ষা")))
-        #expect(!AuditFilter.isTallScriptOverhang(finding(.textClipped, "Build")))
-        #expect(!AuditFilter.isTallScriptOverhang(finding(.textClipped, "إصدار")))
-        #expect(!AuditFilter.isTallScriptOverhang(finding(.dynamicType, "बिल्ड")))
+    @Test func clippingAndContrastOnDevanagariOrBengaliAreSetAside() {
+        #expect(AuditFilter.isTallScriptMisread(finding(.textClipped, "बिल्ड"), language: "hi"))
+        #expect(AuditFilter.isTallScriptMisread(finding(.textClipped, "পরীক্ষা"), language: "bn"))
+        #expect(AuditFilter.isTallScriptMisread(finding(.contrast, "পরবর্তী"), language: "bn"))
+        #expect(!AuditFilter.isTallScriptMisread(finding(.textClipped, "Build"), language: "hi"))
+        #expect(!AuditFilter.isTallScriptMisread(finding(.textClipped, "إصدار"), language: "ar"))
+        #expect(!AuditFilter.isTallScriptMisread(finding(.contrast, "Next"), language: "bn"))
+        #expect(!AuditFilter.isTallScriptMisread(finding(.dynamicType, "बिल्ड"), language: "hi"))
+        #expect(AuditFilter.isSystemOwned(finding(.contrast, "পরবর্তী"), in: AuditScene(window: CGRect(x: 0, y: 0, width: 400, height: 800)), language: "bn"))
+    }
+
+    /// Clipped text the audit can't tie to an element has no label to read the script from, so the walk's language
+    /// decides.
+    @Test func clippingWithNoElementIsSetAsideOnlyInHindiAndBengaliWalks() {
+        let unnamed = AuditFinding(kind: .textClipped, frame: .zero, hasElement: false)
+        #expect(AuditFilter.isTallScriptMisread(unnamed, language: "hi"))
+        #expect(AuditFilter.isTallScriptMisread(unnamed, language: "bn"))
+        #expect(!AuditFilter.isTallScriptMisread(unnamed, language: "en"))
+        #expect(!AuditFilter.isTallScriptMisread(unnamed, language: "ar"))
+        let scene = AuditScene(window: CGRect(x: 0, y: 0, width: 400, height: 800))
+        #expect(!AuditFilter.isSystemOwned(unnamed, in: scene))
     }
 }
 
@@ -135,6 +152,20 @@ struct HardcodedTextTests {
             ("count", "[# Items #], 3"),
         ], ignoringPrefixes: ["user."])
         #expect(offenders == ["'Items you add stay on this iPhone.' (items.empty)"])
+    }
+
+    @Test func languagesNamedInThemselvesAreNeverHardcoded() {
+        #expect(HardcodedText.languageNames.count == 9)
+        for name in ["English", "Español", "Français", "日本語", "العربية", "हिन्दी", "বাংলা", "Português (Brasil)"] {
+            #expect(HardcodedText.languageNames.contains(name), "\(name) in \(HardcodedText.languageNames)")
+        }
+        let offenders = HardcodedText.offenders(in: [
+            ("settings.language", "[# Language #], Español"),
+            ("languagePicker.ja", "日本語"),
+            ("languagePicker.system", "[# System #], [# English, from your iPhone #]"),
+            ("greeting", "English muffins"),
+        ], ignoringPrefixes: ["user."])
+        #expect(offenders == ["'muffins' (greeting)"])
     }
 }
 

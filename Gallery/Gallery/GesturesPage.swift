@@ -57,7 +57,10 @@ struct GesturesPage: View {
 
                 heading("Reading")
                 ForEach(GestureSamples.paragraphs, id: \.self) { paragraph in
-                    Text(verbatim: paragraph).themeFont(.body).foregroundStyle(theme.colors.textPrimary)
+                    Text(verbatim: paragraph)
+                        .themeFont(.body)
+                        .foregroundStyle(theme.colors.textPrimary)
+                        .accessibilityIdentifier("gestures.reading")
                 }
                 Text(verbatim: "End of the page")
                     .themeFont(.caption)
@@ -95,8 +98,8 @@ struct GesturesPage: View {
 
     private func rowLabel(_ row: GestureSamples.Row) -> some View {
         VStack(alignment: .leading, spacing: theme.spacing.xs) {
-            Text(verbatim: row.title).themeFont(.body).foregroundStyle(theme.colors.textPrimary)
-            Text(verbatim: row.detail).themeFont(.caption).foregroundStyle(theme.colors.textSecondary)
+            Text(verbatim: row.title).themeFont(.body).foregroundStyle(theme.colors.textPrimary).accessibilityIdentifier("gestures.text")
+            Text(verbatim: row.detail).themeFont(.caption).foregroundStyle(theme.colors.textSecondary).accessibilityIdentifier("gestures.text")
         }
     }
 
@@ -105,6 +108,7 @@ struct GesturesPage: View {
             .themeFont(.headline)
             .foregroundStyle(theme.colors.textPrimary)
             .accessibilityAddTraits(.isHeader)
+            .accessibilityIdentifier("gallery.section")
     }
 
     private func note(_ text: String, id: String) -> some View {
@@ -123,8 +127,8 @@ struct GestureCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: theme.spacing.s) {
-            Text(verbatim: card.title).themeFont(.title).foregroundStyle(theme.colors.textPrimary)
-            Text(verbatim: card.body).themeFont(.body).foregroundStyle(theme.colors.textSecondary)
+            Text(verbatim: card.title).themeFont(.title).foregroundStyle(theme.colors.textPrimary).accessibilityIdentifier("gestures.text")
+            Text(verbatim: card.body).themeFont(.body).foregroundStyle(theme.colors.textSecondary).accessibilityIdentifier("gestures.text")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(theme.spacing.l)

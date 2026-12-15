@@ -1,3 +1,4 @@
+import UITestKit
 import XCTest
 
 /// Opens every gallery page and runs Apple's accessibility audit over the whole of it, in English, the tall scripts
@@ -42,10 +43,10 @@ final class GalleryPagesUITests: XCTestCase {
     /// Audits what's on screen, then scrolls a screen further and audits again, until the page's last text is in
     /// view. Each issue is kept, once, with a screenshot, rather than stopping the walk, so one run lists them all.
     @MainActor
-    private func auditWholePage(_ page: String, in app: XCUIApplication, problems: inout [String]) throws {
+    private func auditWholePage(_ page: String, in app: XCUIApplication, language: String, problems: inout [String]) throws {
         let scroll = app.scrollViews.firstMatch
         for position in 0..<10 {
-            let found = try confirmedFindings(page, in: app).filter { !problems.contains($0) }
+            let found = try confirmedFindings(page, in: app, language: language).filter { !problems.contains($0) }
             if !found.isEmpty {
                 let shot = XCTAttachment(screenshot: app.screenshot())
                 shot.name = "\(page)-\(position)"
@@ -63,28 +64,46 @@ final class GalleryPagesUITests: XCTestCase {
     /// scroll the accessibility tree can hold old frames, and the audit then reads contrast for text over pixels
     /// that belong to something else. Real defects show on every pass.
     @MainActor
-    private func confirmedFindings(_ page: String, in app: XCUIApplication) throws -> [String] {
+    private func confirmedFindings(_ page: String, in app: XCUIApplication, language: String) throws -> [String] {
         waitForStillness(app)
-        let first = try findings(page, in: app)
+        let first = try findings(page, in: app, language: language)
         guard !first.isEmpty else { return [] }
         sleep(2)
-        let second = try findings(page, in: app)
+        let second = try findings(page, in: app, language: language)
         return first.filter(second.contains)
     }
 
+    /// The audit's findings, less those UITestKit's walk sets aside (`AuditFilter`): contrast under the system's bars
+    /// and fades, and what the audit misreads in Hindi and Bengali.
     @MainActor
-    private func findings(_ page: String, in app: XCUIApplication) throws -> [String] {
-        let window = app.windows.firstMatch.frame
-        let navigationBar = app.navigationBars.firstMatch.frame
+    private func findings(_ page: String, in app: XCUIApplication, language: String) throws -> [String] {
+        let scene = AuditScene(
+            window: app.windows.firstMatch.frame,
+            navigationBar: app.navigationBars.firstMatch.exists ? app.navigationBars.firstMatch.frame : .zero
+        )
+        // On a busy machine the audit can run out of time; it is tried again, as UITestKit's walk does.
+        for attempt in 1...AuditedUITestCase.auditAttempts {
+            do {
+                return try auditOnce(page, in: app, scene: scene, language: language)
+            } catch let error as NSError where AuditedUITestCase.isTimeout(error) && attempt < AuditedUITestCase.auditAttempts {
+                sleep(3)
+            }
+        }
+        return []
+    }
+
+    @MainActor
+    private func auditOnce(_ page: String, in app: XCUIApplication, scene: AuditScene, language: String) throws -> [String] {
         var found: [String] = []
         try app.performAccessibilityAudit { issue in
-            let frame = issue.element?.frame ?? .zero
-            if issue.auditType == .contrast, frame != .zero, Self.isUnderSystemFade(frame, window: window, navigationBar: navigationBar) {
-                return true
-            }
-            if issue.auditType == .textClipped, Self.isTallScript(issue.element?.label ?? "") {
-                return true
-            }
+            let finding = AuditFinding(
+                kind: AuditedUITestCase.kind(of: issue.auditType),
+                frame: issue.element?.frame ?? .zero,
+                hasElement: issue.element != nil,
+                label: issue.element?.label ?? "",
+                identifier: issue.element?.identifier ?? ""
+            )
+            if AuditFilter.isSystemOwned(finding, in: scene, language: language) { return true }
             let element = issue.element.map { "\($0.elementType.rawValue) '\($0.label)' \($0.identifier)" } ?? "no element"
             let line = "\(page): \(issue.compactDescription) on \(element)"
             if !found.contains(line) { found.append(line) }
@@ -107,28 +126,14 @@ final class GalleryPagesUITests: XCTestCase {
         }
     }
 
-    /// Contrast is read from screen pixels, so it can't be judged for text that is partly hidden: outside the window,
-    /// or under the navigation bar and the fade iOS 26 draws below it while content scrolls. Such text scrolls into
-    /// full view, where it's audited.
-    static func isUnderSystemFade(_ frame: CGRect, window: CGRect, navigationBar: CGRect) -> Bool {
-        let fade: CGFloat = 44
-        return !window.contains(frame) || frame.minY < navigationBar.maxY + fade
-    }
-
-    /// Devanagari or Bengali text. The audit counts vowel signs that rise above the line box, such as the े in देखें,
-    /// as clipped, though nothing is cut at any size; clipping in this layout still shows in the other languages.
-    static func isTallScript(_ label: String) -> Bool {
-        label.unicodeScalars.contains { (0x0900...0x09FF).contains($0.value) }
-    }
-
     @MainActor
     private func auditEveryPage(language: String, locale: String, appearance: String = "light") throws {
         let app = launch(language: language, locale: locale, appearance: appearance)
         var problems: [String] = []
-        try auditWholePage("root", in: app, problems: &problems)
+        try auditWholePage("root", in: app, language: language, problems: &problems)
         for page in Self.pages where page != "theme" {
             open(page, in: app)
-            try auditWholePage(page, in: app, problems: &problems)
+            try auditWholePage(page, in: app, language: language, problems: &problems)
             goBack(in: app)
         }
         XCTAssertTrue(problems.isEmpty, "\(problems.count) audit issues in \(language) \(appearance):\n" + problems.joined(separator: "\n"))

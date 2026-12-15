@@ -127,7 +127,7 @@ open class AuditedUITestCase: XCTestCase {
                         summary: issue.compactDescription,
                         detail: issue.detailedDescription
                     )
-                    if !AuditFilter.isSystemOwned(finding, in: scene), !self.isAllowed(finding) {
+                    if !AuditFilter.isSystemOwned(finding, in: scene, language: self.configuration.language), !self.isAllowed(finding) {
                         found.append(finding.description)
                     }
                     return true
@@ -140,14 +140,17 @@ open class AuditedUITestCase: XCTestCase {
         return []
     }
 
-    nonisolated static let auditAttempts = 3
+    /// How many times an audit that runs out of time is tried, for a walk of its own.
+    public nonisolated static let auditAttempts = 3
 
-    nonisolated static func isTimeout(_ error: NSError) -> Bool {
+    /// Whether the audit gave up for lack of time, as it can on a busy machine, so is worth trying again.
+    public nonisolated static func isTimeout(_ error: NSError) -> Bool {
         (error.domain == "com.apple.xcode.xctest.accessibilityAudit" && error.code == -56)
             || (error.domain == "com.apple.dt.XCTest.XCTFuture" && error.code == 1000)
     }
 
-    nonisolated static func kind(of type: XCUIAccessibilityAuditType) -> AuditFinding.Kind {
+    /// The finding kind for an audit issue's type, for a walk of its own that filters with `AuditFilter`.
+    public nonisolated static func kind(of type: XCUIAccessibilityAuditType) -> AuditFinding.Kind {
         switch type {
         case .contrast: .contrast
         case .elementDetection: .elementDetection

@@ -54,7 +54,8 @@ public enum AuditFilter {
     /// The status bar strip at the top of the window.
     static let statusStrip: CGFloat = 64 // values: the system status bar, not a look
 
-    public static func isSystemOwned(_ finding: AuditFinding, in scene: AuditScene) -> Bool {
+    /// - Parameter language: The walk's language ("hi"), for findings the audit can't tie to an element.
+    public static func isSystemOwned(_ finding: AuditFinding, in scene: AuditScene, language: String = "en") -> Bool {
         let frame = finding.frame
         if finding.kind == .contrast, frame != .zero {
             // Contrast comes from screen pixels, so it can't be read for text that is partly hidden: outside the
@@ -69,36 +70,62 @@ public enum AuditFilter {
                 if frame.intersects(CGRect(x: bar.minX, y: bar.minY, width: bar.width, height: bar.height + scrollEdgeFade)) { return true }
             }
         }
-        // Text the audit sees in pixels under a tab bar's fade but can't tie to any element.
-        if finding.kind == .elementDetection, !finding.hasElement, scene.tabBar != .zero { return true }
+        // Text the audit sees in pixels under a tab bar's fade but can't tie to any element: it reports the faded
+        // text as undetected, or as failing contrast (the Build row half under the tab bar at the largest text size).
+        if [.elementDetection, .contrast].contains(finding.kind), !finding.hasElement, scene.tabBar != .zero { return true }
         // System bar buttons keep a fixed size and offer the Large Content Viewer instead.
         if finding.kind == .dynamicType, scene.navigationBar != .zero, scene.navigationBar.contains(frame) { return true }
         // The system keyboard and its prediction bar.
         if finding.detail.contains("TUIPrediction") || finding.detail.contains("UIKeyboard") { return true }
         if scene.keyboard != .zero, scene.keyboard.contains(frame) { return true }
-        if isTallScriptOverhang(finding) { return true }
+        if isTallScriptMisread(finding, language: language) { return true }
         return false
     }
 
-    /// "Text clipped" on Devanagari or Bengali text. The audit counts vowel signs that rise above the line box, such as
-    /// the ि in बिल्ड, as clipped, though nothing is cut at any size: Settings in Hindi at the largest size shows every
-    /// sign whole. Clipping in these languages still shows up in the other languages' walks, which use the same layout.
-    public static func isTallScriptOverhang(_ finding: AuditFinding) -> Bool {
-        guard finding.kind == .textClipped else { return false }
-        return finding.label.unicodeScalars.contains { (0x0900...0x09FF).contains($0.value) }
+    /// Devanagari (Hindi) and Bengali.
+    static let tallScripts: ClosedRange<UInt32> = 0x0900...0x09FF
+    static let tallScriptLanguages: Set<String> = ["hi", "bn"]
+
+    /// Findings the audit reads from how Devanagari and Bengali glyphs sit in their pixels, not from the app:
+    /// - "Text clipped" on such text. Vowel signs that rise above the line box, such as the ि in बिल्ड, count as
+    ///   clipped though nothing is cut at any size: Settings in Hindi at the largest size shows every sign whole. In a
+    ///   Hindi or Bengali walk that includes clipped text the audit can't tie to an element, so can't name.
+    /// - Contrast on such text. Bold Bengali's thin strokes and conjuncts read as "nearly passed" for colours at
+    ///   11.9:1 (the gallery's step bar, "পরবর্তী").
+    /// Clipping and contrast in the same layout and colours still show in the other languages' walks, and the theme
+    /// check measures every colour pair.
+    public static func isTallScriptMisread(_ finding: AuditFinding, language: String) -> Bool {
+        let tallLabel = finding.label.unicodeScalars.contains { tallScripts.contains($0.value) }
+        switch finding.kind {
+        case .textClipped: return tallLabel || (!finding.hasElement && tallScriptLanguages.contains(language))
+        case .contrast: return tallLabel
+        default: return false
+        }
     }
 }
 
 /// Text that didn't come through a String Catalog: in the bounded-string pseudolanguage every localized string shows
 /// as `[# … #]`, so a visible label without the brackets was written into the code. User content and the system's own
-/// bar buttons are set aside by identifier prefix.
+/// bar buttons are set aside by identifier prefix, and the nine languages' own names (`languageNames`) wherever
+/// they appear.
 public enum HardcodedText {
+    /// "English", "Español", "日本語": each of the nine languages named in itself, as a language list or a Language
+    /// row shows it. They're never translated, so never hardcoded text. Named the way LocalizationKit's
+    /// `AppLanguage` names them.
+    public static let languageNames: [String] = ["en", "zh-Hans", "hi", "es", "bn", "fr", "ar", "pt-BR", "ja"].map { code in
+        let locale = Locale(identifier: code)
+        let raw = locale.localizedString(forIdentifier: code) ?? code
+        return raw.prefix(1).uppercased(with: locale) + raw.dropFirst()
+    }
+
     public static func offenders(in labels: [(identifier: String, label: String)], ignoringPrefixes prefixes: [String]) -> [String] {
         labels.compactMap { element in
             if prefixes.contains(where: { element.identifier.hasPrefix($0) }) { return nil }
             // An element that merges its children can hold bounded and unbounded text side by side.
-            let unbounded = element.label
-                .replacingOccurrences(of: #"\[#.*?#\]"#, with: " ", options: .regularExpression)
+            let unbounded = languageNames
+                .reduce(element.label.replacingOccurrences(of: #"\[#.*?#\]"#, with: " ", options: .regularExpression)) {
+                    $0.replacingOccurrences(of: $1, with: " ")
+                }
                 .trimmingCharacters(in: .whitespacesAndNewlines.union(CharacterSet(charactersIn: ",")))
             guard unbounded.contains(where: \.isLetter) else { return nil }
             return element.identifier.isEmpty ? "'\(unbounded)'" : "'\(unbounded)' (\(element.identifier))"

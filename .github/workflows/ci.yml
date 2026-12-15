@@ -58,6 +58,9 @@ jobs:
       - name: Imports follow dependencies.json
         run: python3 .template/scripts/check_dependencies.py --package-dir .
 
+      - name: Misuse doesn't compile
+        run: python3 scripts/check_compile_fails.py
+
       - name: Package tests
         run: |
           xcodebuild test -scheme IOSComponents-Package \

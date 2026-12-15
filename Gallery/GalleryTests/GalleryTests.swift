@@ -24,13 +24,44 @@ struct GalleryThemeTests {
         #expect(LaunchOptions(arguments: []).appearance == nil)
         #expect(LaunchOptions(theme: .warm, appearance: .dark).appearance == .dark)
         #expect(GalleryTheme.brand.id == "brand")
+        #expect(LaunchOptions(arguments: ["-galleryPage", "rows"]).page == "rows")
+        #expect(LaunchOptions(arguments: ["-galleryPage"]).page == nil)
     }
 
     @MainActor
     @Test func pagesRenderUnderBothThemes() {
         for theme in GalleryTheme.allCases {
             _ = ImageRenderer(content: GalleryRoot(initialTheme: theme)).uiImage
-            _ = ImageRenderer(content: ThemePage().theme(theme.theme).frame(width: 400, height: 2000)).uiImage
+            _ = ImageRenderer(content: GalleryRoot(initialTheme: theme, initialPage: "rows")).uiImage
+            for page in GalleryPage.all {
+                _ = ImageRenderer(content: NavigationStack { page.view() }.galleryEnvironment(theme).frame(width: 400, height: 2000)).uiImage
+            }
         }
+    }
+}
+
+@MainActor
+@Suite("Gallery pages")
+struct GalleryPageTests {
+    @Test func everyPageHasItsOwnIdentifier() {
+        let ids = GalleryPage.all.map(\.id)
+        #expect(Set(ids).count == ids.count)
+        #expect(ids.first == "theme")
+        for id in ids {
+            #expect(GalleryPage.named(id)?.id == id)
+        }
+        #expect(GalleryPage.named("nope") == nil)
+    }
+
+    @Test func eachLaunchStartsAtSystem() {
+        let first = GalleryLanguage.freshChoice()
+        first.code = "ar"
+        #expect(GalleryLanguage.freshChoice().code == nil)
+    }
+
+    @Test func samplesAnswerInTheLocalesLanguage() {
+        #expect(Samples(locale: Locale(identifier: "en")).callAsFunction("Save") == "Save")
+        #expect(Samples(locale: Locale(identifier: "es")).callAsFunction("Save") == "Guardar")
+        #expect(Samples(locale: Locale(identifier: "ar")).callAsFunction("Save") == "حفظ")
     }
 }

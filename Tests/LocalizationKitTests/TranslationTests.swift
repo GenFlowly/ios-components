@@ -80,4 +80,12 @@ struct TranslationTests {
             #expect(bundle.localizedString(forKey: key, value: "missing", table: nil) == expected, "\(key) in \(language)")
         }
     }
+
+    /// The in-app locale of each language (on a US device, so Portuguese reads "pt_US") finds that language's text.
+    @Test(arguments: languages)
+    func aResourceAnswersInTheInAppLanguage(_ language: String) throws {
+        let expected = try #require(Self.catalog().strings["System"]?.localizations?[language]).stringUnit.value
+        let resource = LocalizedStringResource("System", bundle: .atURL(Bundle.module.bundleURL))
+        #expect(resource.string(in: .inAppLanguage(language, from: Locale(identifier: "en_US"))) == expected)
+    }
 }

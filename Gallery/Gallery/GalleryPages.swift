@@ -1,4 +1,5 @@
 import DesignKit
+import LocalizationKit
 import SwiftUI
 
 /// One page of the gallery. Its link in the list is `gallery.page.<id>`; the page itself is `gallery.<id>Page`.
@@ -98,9 +99,7 @@ struct Samples {
     let locale: Locale
 
     func callAsFunction(_ key: String.LocalizationValue) -> String {
-        var resource = LocalizedStringResource(key)
-        resource.locale = locale
-        return String(localized: resource)
+        LocalizedStringResource(key).string(in: locale)
     }
 }
 

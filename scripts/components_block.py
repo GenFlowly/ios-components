@@ -28,6 +28,11 @@ also has, propose it for the library instead of copying it. The app's own views 
 every control, tap targets of 44 × 44 points or more, text that grows with Dynamic Type, Reduce Motion respected, and
 another way to do anything a gesture does.
 
+Components take their text already localized, as a `String`, and so should `.navigationTitle`. Pass
+`LocalizedStringResource("…", comment: "…").string(in: locale)`, with `locale` from `@Environment(\\.locale)`, so the
+text follows the in-app language choice at once, on screens under the one showing too. `String(localized:)` stays in
+the language the app launched in, and a `Text` title isn't redrawn on a screen that's covered.
+
 This list is generated from the components' doc comments (`scripts/components_block.py`)."""
 FOOTER = "<!-- ios-components:components:end -->"
 

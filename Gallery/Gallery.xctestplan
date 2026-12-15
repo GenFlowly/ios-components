@@ -1,0 +1,34 @@
+{
+  "configurations": [
+    {
+      "id": "642D93F5-2C77-ABE7-0F80-248851506297",
+      "name": "Default",
+      "options": {}
+    }
+  ],
+  "defaultOptions": {
+    "codeCoverage": true,
+    "targetForVariableExpansion": {
+      "containerPath": "container:Gallery.xcodeproj",
+      "identifier": "F4B0F034001FA334FA4857C3",
+      "name": "Gallery"
+    }
+  },
+  "testTargets": [
+    {
+      "target": {
+        "containerPath": "container:Gallery.xcodeproj",
+        "identifier": "153F171A578D582390E5360D",
+        "name": "GalleryTests"
+      }
+    },
+    {
+      "target": {
+        "containerPath": "container:Gallery.xcodeproj",
+        "identifier": "AFFC56BE1D62A799C06D9BD2",
+        "name": "GalleryUITests"
+      }
+    }
+  ],
+  "version": 1
+}

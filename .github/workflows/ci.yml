@@ -1,0 +1,110 @@
+name: CI
+
+# The library's checks, on every PR and on pushes to main. Tools shared with the template (the import check, the
+# coverage gate, the translation check) come from GenFlowly/ios-app-template at TEMPLATE_REF; a step whose tool
+# the template doesn't have yet says so and passes. Jobs that need Xcode run on the self-hosted runner, and never
+# for a PR from a fork.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  TEMPLATE_REF: ${{ vars.TEMPLATE_REF || 'main' }}
+  GITLEAKS_VERSION: 8.30.1
+  GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+
+jobs:
+  scripts:
+    name: Script tests and values check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unit tests
+        run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'
+      - name: No colour, font or spacing values in library code
+        run: python3 scripts/check_values.py
+
+  package:
+    name: Package and gallery tests
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ${{ vars.IOS_RUNNER || 'xcode-27' }}
+    timeout-minutes: 60
+    env:
+      DEVELOPER_DIR: ${{ vars.IOS_XCODE_PATH || '/Applications/Xcode_27.2.app' }}/Contents/Developer
+      IOS_TEST_DEVICE: ${{ vars.IOS_TEST_DEVICE || 'iPhone 18 Pro' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Template tools
+        uses: actions/checkout@v4
+        with:
+          repository: GenFlowly/ios-app-template
+          ref: ${{ env.TEMPLATE_REF }}
+          path: .template
+
+      - name: Toolchain
+        run: xcodebuild -version
+
+      - name: Imports follow dependencies.json
+        run: python3 .template/scripts/check_dependencies.py --package-dir .
+
+      - name: Package tests
+        run: |
+          xcodebuild test -scheme IOSComponents-Package \
+            -destination "platform=iOS Simulator,name=$IOS_TEST_DEVICE" \
+            -enableCodeCoverage YES -resultBundlePath build/package.xcresult
+
+      - name: Gallery tests
+        run: |
+          xcodebuild test -project Gallery/Gallery.xcodeproj -scheme Gallery \
+            -destination "platform=iOS Simulator,name=$IOS_TEST_DEVICE" \
+            -resultBundlePath build/gallery.xcresult CODE_SIGNING_ALLOWED=NO
+
+      # One coverage report for both runs: the gallery's UI tests count towards the modules they exercise.
+      - name: Merge results
+        run: xcrun xcresulttool merge build/package.xcresult build/gallery.xcresult --output-path build/tests.xcresult
+
+      - name: Coverage, 85% per module
+        run: |
+          if [ -f .template/scripts/coverage_gate.py ]; then
+            python3 .template/scripts/coverage_gate.py build/tests.xcresult --config coverage.json
+          else
+            echo "::notice::The template has no coverage_gate.py yet at $TEMPLATE_REF; skipped."
+          fi
+
+      - name: Keep test results
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tests
+          path: build/*.xcresult
+          if-no-files-found: ignore
+
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Install gitleaks
+        run: |
+          tarball="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -fsSL -o "$RUNNER_TEMP/$tarball" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/$tarball"
+          echo "$GITLEAKS_SHA256  $RUNNER_TEMP/$tarball" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/$tarball" -C "$RUNNER_TEMP" gitleaks
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Scan git history
+        run: gitleaks git --redact --no-banner --verbose --platform github .

@@ -1,0 +1,27 @@
+{
+  "system": [
+    "Foundation",
+    "SwiftUI",
+    "UIKit",
+    "CoreGraphics",
+    "Observation",
+    "OSLog",
+    "os",
+    "Testing",
+    "XCTest"
+  ],
+  "modules": {
+    "DesignKit": [],
+    "LocalizationKit": [],
+    "ComponentKit": ["DesignKit", "LocalizationKit"],
+    "GestureKit": ["DesignKit"],
+    "TestKit": ["DesignKit"],
+    "UITestKit": [],
+    "DesignKitTests": ["DesignKit"],
+    "LocalizationKitTests": ["LocalizationKit"],
+    "ComponentKitTests": ["ComponentKit", "DesignKit"],
+    "GestureKitTests": ["GestureKit", "DesignKit"],
+    "TestKitTests": ["TestKit", "DesignKit"],
+    "UITestKitTests": ["UITestKit"]
+  }
+}

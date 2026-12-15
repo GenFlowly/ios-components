@@ -9,7 +9,8 @@ or "None". The weekly upgrade PR copies them into its description.
 - Nothing yet.
 
 ### Changed
-- Nothing yet.
+- The 85% coverage gate leaves out `UITestKit`, whose code runs only inside UI tests, where Xcode records no
+  coverage for a package that only a UI test bundle links (README, rule 6).
 
 ### Fixed
 - Nothing yet.

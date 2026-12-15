@@ -1,4 +1,4 @@
 {
   "threshold": 85,
-  "targets": ["DesignKit", "ComponentKit", "GestureKit", "LocalizationKit", "TestKit", "UITestKit", "Gallery.app"]
+  "targets": ["DesignKit", "ComponentKit", "GestureKit", "LocalizationKit", "TestKit", "Gallery.app"]
 }

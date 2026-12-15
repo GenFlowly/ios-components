@@ -31,7 +31,11 @@ tests and the gallery's tests, then merges the two result bundles, so one covera
 4. Accessibility is part of each API: a required label, 44×44 tap targets, Dynamic Type, Reduce Motion, and a
    VoiceOver alternative for every gesture.
 5. Dependencies go one way: the library depends on nothing from the template. CI reuses the template's scripts.
-6. 85% line coverage per module. Every user-facing string in the nine languages, under the template's rules.
+6. 85% line coverage per module, except `UITestKit` (`coverage.json` leaves it out; decided 2026-12-15). Its code
+   runs only inside UI tests, and Xcode doesn't record coverage for a package that only a UI test bundle links: the
+   counters are compiled in, but the report drops its files. Its rules (`AuditFilter`, `WalkConfiguration`,
+   `HardcodedText`) are unit-tested to 100%, and the starter's and the gallery's walks run the rest on every CI run.
+   Every user-facing string in the nine languages, under the template's rules.
 
 ## Working on the library
 

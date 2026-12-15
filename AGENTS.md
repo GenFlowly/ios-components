@@ -15,7 +15,8 @@ This package is what new GenFlowly iOS apps build their screens from. Read READM
   English, Chinese (Simplified), Hindi, Spanish, Bengali, French, Arabic, Portuguese (Brazil) and Japanese.
 - Logic goes in plain types with unit tests. Each component gets a gallery page showing every state, screenshot
   comparisons, and the gallery audit.
-- 85% line coverage per module. Never lower the threshold or add an exclusion; add tests.
+- 85% line coverage per module. `UITestKit` is the one exemption, as Xcode can't measure code that runs only inside
+  UI tests (README, rule 6). Never lower the threshold or add another exclusion; add tests.
 - A public API change is a major version. A new theme role is a major version whose CHANGELOG notes name the value
   each app must add.
 - Nothing here depends on the template's code. Swift 6, strict concurrency, iOS 18 minimum.

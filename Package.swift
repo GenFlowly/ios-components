@@ -15,8 +15,8 @@ let package = Package(
     ],
     targets: [
         .target(name: "DesignKit"),
-        .target(name: "LocalizationKit"),
-        .target(name: "ComponentKit", dependencies: ["DesignKit", "LocalizationKit"]),
+        .target(name: "LocalizationKit", dependencies: ["DesignKit"], resources: [.process("Resources")]),
+        .target(name: "ComponentKit", dependencies: ["DesignKit", "LocalizationKit"], resources: [.process("Resources")]),
         .target(name: "GestureKit", dependencies: ["DesignKit"], resources: [.process("Resources")]),
         .target(name: "TestKit", dependencies: ["DesignKit"]),
         .target(name: "UITestKit"),

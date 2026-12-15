@@ -12,7 +12,7 @@
   ],
   "modules": {
     "DesignKit": [],
-    "LocalizationKit": [],
+    "LocalizationKit": ["DesignKit"],
     "ComponentKit": ["DesignKit", "LocalizationKit"],
     "GestureKit": ["DesignKit"],
     "TestKit": ["DesignKit"],

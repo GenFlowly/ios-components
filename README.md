@@ -11,7 +11,7 @@ and each app fills them with its own palette, in light and dark. Components read
 | Module | Holds | Depends on |
 | -- | -- | -- |
 | `DesignKit` | The theme's slots and how components read them | nothing |
-| `LocalizationKit` | The in-app language picker, plural and number helpers | nothing |
+| `LocalizationKit` | The in-app language picker, plural and number helpers | DesignKit |
 | `ComponentKit` | Shared components: rows, buttons, a message with Undo, a delete confirmation, a wrapping layout, progress, a status pill, empty, error and loading screens | DesignKit, LocalizationKit |
 | `GestureKit` | Edge swipe, pager, swipe-to-delete row | DesignKit |
 | `TestKit` | Contrast checks over an app's theme, screenshot helpers | DesignKit |

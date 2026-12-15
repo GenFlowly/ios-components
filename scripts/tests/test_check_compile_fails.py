@@ -80,21 +80,21 @@ class CheckTests(unittest.TestCase):
         self.assertIn("different error", problem)
         self.assertIn("cannot find 'x'", problem)
 
-    def test_a_module_with_resources_gets_a_bundle_accessor(self):
-        (self.root / "Sources/Design/Resources").mkdir()
-        build = Path(tempfile.mkdtemp())
-        with mock.patch.object(ccf, "run", side_effect=[completed(), completed(1, stderr="error: missing argument")]) as run:
-            self.assertIsNone(ccf.check(self.case, PACKAGE, self.root, "/sdk", build))
-        accessor = build / "Design_resource_bundle_accessor.swift"
-        self.assertIn(str(accessor), run.call_args_list[0].args[0])
-        self.assertIn("static let module = Bundle.main", accessor.read_text())
-
-    def test_a_module_without_resources_builds_from_its_own_files(self):
-        self.assertEqual(ccf.sources_of(self.root, "Design", Path("/build")), [str(self.root / "Sources/Design/D.swift")])
-
     def test_reports_a_module_that_does_not_build(self):
         problem, _ = self.run_check(completed(1, stderr="error: broken"))
         self.assertIn("Design didn't build: error: broken", problem)
+
+    def test_a_module_with_resources_gets_a_bundle_accessor(self):
+        package = {"targets": [{"name": "Design", "dependencies": [], "resources": [{"path": "Resources", "rule": {"process": {}}}]}]}
+        build = Path(tempfile.mkdtemp())
+        sources = ccf.module_sources(package, "Design", self.root, build)
+        accessor = build / "Design_resource_bundle_accessor.swift"
+        self.assertEqual(sources, [str(self.root / "Sources/Design/D.swift"), str(accessor)])
+        self.assertIn("static let module", accessor.read_text())
+
+    def test_a_module_without_resources_builds_from_its_sources_alone(self):
+        sources = ccf.module_sources(PACKAGE, "Design", self.root, Path("/build"))
+        self.assertEqual(sources, [str(self.root / "Sources/Design/D.swift")])
 
 
 class MainTests(unittest.TestCase):

@@ -1,0 +1,53 @@
+{
+  "name": "Gallery",
+  "output_dir": ".",
+  "bundle_id": "com.genflowly.components.gallery",
+  "team_id": "FQ229A9NBM",
+  "deployment_target": "18.0",
+  "regions": [
+    "en",
+    "zh-Hans",
+    "hi",
+    "es",
+    "bn",
+    "fr",
+    "ar",
+    "pt-BR",
+    "ja",
+    "Base"
+  ],
+  "packages": [
+    {
+      "name": "IOSComponents",
+      "path": "..",
+      "products": {
+        "Gallery": [
+          "DesignKit",
+          "ComponentKit",
+          "GestureKit",
+          "LocalizationKit"
+        ],
+        "GalleryTests": [
+          "TestKit",
+          "DesignKit"
+        ],
+        "GalleryUITests": [
+          "UITestKit"
+        ]
+      }
+    },
+    {
+      "name": "swift-snapshot-testing",
+      "url": "https://github.com/pointfreeco/swift-snapshot-testing.git",
+      "version": "1.19.7",
+      "products": {
+        "GalleryTests": [
+          "SnapshotTesting"
+        ]
+      }
+    }
+  ],
+  "app_settings": {
+    "INFOPLIST_FILE": "Info.plist"
+  }
+}

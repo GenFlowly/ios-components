@@ -61,6 +61,14 @@ jobs:
       - name: Misuse doesn't compile
         run: python3 scripts/check_compile_fails.py
 
+      - name: Translations, nine languages
+        run: |
+          if [ -f .template/scripts/localization.py ]; then
+            python3 .template/scripts/localization.py check --root . --agents .template/agents/translations.md --summary "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::notice::The template has no localization.py yet at $TEMPLATE_REF; skipped."
+          fi
+
       - name: Package tests
         run: |
           xcodebuild test -scheme IOSComponents-Package \

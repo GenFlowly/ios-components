@@ -6,6 +6,22 @@ or "None". The weekly upgrade PR copies them into its description.
 ## Unreleased
 
 ### Added
+- Nothing yet.
+
+### Changed
+- Nothing yet.
+
+### Fixed
+- Nothing yet.
+
+### Upgrade notes
+- None.
+
+## 1.0.0 (2026-12-15)
+
+The first release.
+
+### Added
 - The package with `DesignKit`, `ComponentKit`, `GestureKit`, `LocalizationKit`, `TestKit` and `UITestKit`, the
   gallery app, the import check (`dependencies.json`) and the values check.
 - GestureKit: `edgeSwipe` (back or open a menu from the leading-edge strip), `Pager` (sideways paging with a label
@@ -33,10 +49,10 @@ or "None". The weekly upgrade PR copies them into its description.
   to an element is set aside under a tab bar, like element detection: it's text in the bar's scroll-edge fade.
 
 ### Changed
-- Nothing yet.
+- None: the first release.
 
 ### Fixed
-- Nothing yet.
+- None: the first release.
 
 ### Upgrade notes
-- None.
+- None: the first release.

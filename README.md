@@ -40,8 +40,8 @@ git config core.hooksPath .githooks
 python3 scripts/check_values.py
 python3 ../ios-app-template/scripts/check_dependencies.py --package-dir .
 python3 -m unittest discover -s scripts/tests -p 'test_*.py'
-xcodebuild test -scheme IOSComponents-Package -destination 'platform=iOS Simulator,name=iPhone 17 Pro'
-xcodebuild test -project Gallery/Gallery.xcodeproj -scheme Gallery -destination 'platform=iOS Simulator,name=iPhone 17 Pro'
+xcodebuild test -scheme IOSComponents-Package -destination 'platform=iOS Simulator,name=iPhone 18 Pro'
+xcodebuild test -project Gallery/Gallery.xcodeproj -scheme Gallery -destination 'platform=iOS Simulator,name=iPhone 18 Pro'
 ```
 
 Releases: semver tags, and a CHANGELOG entry with upgrade notes. A new theme role is a major release whose notes

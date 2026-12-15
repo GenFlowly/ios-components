@@ -16,11 +16,21 @@ or "None". The weekly upgrade PR copies them into its description.
   secondary, destructive, with a loading state); `IconButton`, which needs a label to compile; `Toast` with
   `.toast(_:)` and Undo; `DeleteConfirmation` with `.deleteConfirmation(isPresented:…)`; `FlowLayout` and `Flow`;
   `StepProgress`, `StepDots`, `StepBar` and `IndeterminateBar`; `StatusPill`; `EmptyStateView`, `ErrorStateView`
-  and `LoadingStateView`. Their text is in the nine languages.
+  and `LoadingStateView`. Their text is in the nine languages. A text `ValueRow` gives VoiceOver its title as the
+  label and its value as the value. At accessibility text sizes a toast's action goes under its message, and a
+  status pill is a rounded rectangle, so wrapped text keeps its corners.
 - `LocalizationKit`: `AppLanguage` (the nine languages, each named in itself), `LanguageChoice` (kept as iOS's
-  `AppleLanguages`), `LanguagePicker`, `PluralRules` and `NumberText`.
+  `AppleLanguages`), `LanguagePicker`, `PluralRules` and `NumberText`; `LocalizedStringResource.string(in:)`, the
+  text a component takes, in the language of the view's `\.locale`, so it follows an in-app language change.
 - Gallery pages for every component, in every state, with screenshot comparisons, UI tests and Apple's
   accessibility audit in English, Hindi, Bengali and Arabic.
+- `TestKit`: `ThemeChecks.problems(for:)` also refuses a text role that scales with caption 2, which Apple's
+  accessibility audit reports as only partly following Dynamic Type.
+- `UITestKit`: the bounded-string walk leaves the nine languages' own names ("Español", "日本語") alone, as a
+  Language row or the language list shows them (`HardcodedText.languageNames`). `AuditFilter.isTallScriptMisread`
+  sets aside what the audit misreads in Hindi and Bengali: clipping on their vowel signs, also when it can't name
+  the element, and contrast on their thin strokes. It replaces `isTallScriptOverhang`. Contrast the audit can't tie
+  to an element is set aside under a tab bar, like element detection: it's text in the bar's scroll-edge fade.
 
 ### Changed
 - Nothing yet.

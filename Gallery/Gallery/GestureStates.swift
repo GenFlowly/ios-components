@@ -26,7 +26,7 @@ struct PagerStates: View {
 
 /// The swipe-to-delete row in each state it can be seen in: closed, parked on Delete, carried past the point where
 /// letting go deletes, and with its own Delete button.
-struct RowStates: View {
+struct SwipeRowStates: View {
     @Environment(\.theme) private var theme
 
     var body: some View {

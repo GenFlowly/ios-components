@@ -13,6 +13,6 @@ struct GestureSnapshotTests {
 
     /// Closed, parked on Delete, past the point where letting go deletes, and with its own Delete button.
     @Test func rowStatesMatchTheirReferences() {
-        assertComponentSnapshots(of: RowStates(), named: "rows")
+        assertComponentSnapshots(of: SwipeRowStates(), named: "rows")
     }
 }

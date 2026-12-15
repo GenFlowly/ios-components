@@ -10,10 +10,7 @@ struct ThemePage: View {
             VStack(alignment: .leading, spacing: theme.spacing.l) {
                 section("Colours") {
                     ForEach(Theme.Colors.componentPairs, id: \.self) { pair in
-                        Text(verbatim: pair.description)
-                            .accessibilityIdentifier("sample.pair")
-                            .themeFont(.body)
-                            .foregroundStyle(theme.colors[pair.foreground])
+                        sample(pair)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(theme.spacing.m)
                             .background(theme.colors[pair.background], in: RoundedRectangle(cornerRadius: theme.radii.m))
@@ -44,6 +41,29 @@ struct ThemePage: View {
         .background(theme.colors.background)
         .navigationTitle(Text(verbatim: "Theme"))
         .accessibilityIdentifier("gallery.themePage")
+    }
+
+    /// A text pair as text in its colour; a graphic pair, which only needs 3:1, as a shape in its colour beside a
+    /// label the background's text colour can carry.
+    @ViewBuilder private func sample(_ pair: ContrastPair) -> some View {
+        switch pair.need {
+        case .text:
+            Text(verbatim: pair.description)
+                .themeFont(.body)
+                .foregroundStyle(theme.colors[pair.foreground])
+                .accessibilityIdentifier("sample.pair")
+        case .graphic:
+            HStack(spacing: theme.spacing.m) {
+                Circle()
+                    .fill(theme.colors[pair.foreground])
+                    .frame(width: theme.spacing.l, height: theme.spacing.l)
+                    .accessibilityHidden(true)
+                Text(verbatim: pair.description)
+                    .themeFont(.body)
+                    .foregroundStyle(theme.colors.textPrimary)
+                    .accessibilityIdentifier("sample.pair")
+            }
+        }
     }
 
     private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {

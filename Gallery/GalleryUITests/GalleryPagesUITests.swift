@@ -207,13 +207,12 @@ final class GalleryPagesUITests: XCTestCase {
         let app = launch()
         open("toast", in: app)
         let undoButtons = app.buttons.matching(NSPredicate(format: "label == 'Undo'"))
-        let before = undoButtons.count
+        let samples = undoButtons.allElementsBoundByIndex.map(\.frame)
         app.buttons["toast.delete"].tap()
-        wait(for: [expectation(for: NSPredicate(format: "count == %d", before + 1), evaluatedWith: undoButtons)], timeout: 5)
-        let live = undoButtons.element(boundBy: before)
-        tapWhenStill(live)
+        wait(for: [expectation(for: NSPredicate(format: "count == %d", samples.count + 1), evaluatedWith: undoButtons)], timeout: 5)
+        tapTheNewOne(of: undoButtons, besides: samples, in: app)
         XCTAssertTrue(app.staticTexts["Taps: 1"].waitForExistence(timeout: 5))
-        wait(for: [expectation(for: NSPredicate(format: "count == %d", before), evaluatedWith: undoButtons)], timeout: 5)
+        wait(for: [expectation(for: NSPredicate(format: "count == %d", samples.count), evaluatedWith: undoButtons)], timeout: 5)
 
         let saved = app.staticTexts.matching(NSPredicate(format: "label == 'Saved'"))
         let shown = saved.count
@@ -286,16 +285,20 @@ final class GalleryPagesUITests: XCTestCase {
         XCTAssertEqual(app.buttons["languagePicker.system"].label, "System, English, from your iPhone")
     }
 
-    /// Taps an element once it has stopped moving, such as a toast that slides in.
+    /// Taps the element of `query` that isn't at any of `frames`, such as the Undo of a toast that slides in over the
+    /// page's sample toasts, once it has stopped moving. It's tapped where it is, because the query's order isn't
+    /// stable: an index can name a sample by the time of the tap.
     @MainActor
-    private func tapWhenStill(_ element: XCUIElement) {
-        XCTAssertTrue(element.waitForExistence(timeout: 5))
-        var last = element.frame
+    private func tapTheNewOne(of query: XCUIElementQuery, besides frames: [CGRect], in app: XCUIApplication) {
+        func newFrame() -> CGRect? { query.allElementsBoundByIndex.map(\.frame).first { !frames.contains($0) } }
+        var last = newFrame()
         for _ in 0..<10 {
             usleep(300_000)
-            if element.frame == last { break }
-            last = element.frame
+            let now = newFrame()
+            if now != nil, now == last { break }
+            last = now
         }
-        element.tap()
+        guard let frame = last else { return XCTFail("Nothing new in \(query)") }
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: frame.midX, dy: frame.midY)).tap()
     }
 }

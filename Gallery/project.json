@@ -28,8 +28,7 @@
           "LocalizationKit"
         ],
         "GalleryTests": [
-          "TestKit",
-          "DesignKit"
+          "TestKit"
         ],
         "GalleryUITests": [
           "UITestKit"

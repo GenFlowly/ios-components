@@ -106,10 +106,3 @@ struct Samples {
 extension EnvironmentValues {
     var samples: Samples { Samples(locale: locale) }
 }
-
-extension View {
-    /// What the gallery's root gives every page: a test theme and a language choice. For rendering a page alone.
-    func galleryEnvironment(_ theme: GalleryTheme) -> some View {
-        self.theme(theme.theme).environment(GalleryLanguage.freshChoice())
-    }
-}

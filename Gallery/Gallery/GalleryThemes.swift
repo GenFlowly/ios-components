@@ -64,11 +64,3 @@ extension Theme.Colors {
         )
     }
 }
-
-extension View {
-    /// Sets a test theme from the gallery app's own code. The app and its test bundle each link a copy of DesignKit,
-    /// and each copy reads only the theme set through it, so tests that draw the app's views set it here as well.
-    func galleryTheme(_ theme: GalleryTheme) -> some View {
-        self.theme(theme.theme)
-    }
-}

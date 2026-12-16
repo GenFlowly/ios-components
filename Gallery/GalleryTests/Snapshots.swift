@@ -50,9 +50,6 @@ func assertComponentSnapshots<V: View>(
                 .environment(\.colorScheme, configuration.colorScheme)
                 .environment(\.dynamicTypeSize, configuration.dynamicTypeSize)
                 .theme(theme.theme)
-                // The app and this bundle each link their own copy of DesignKit (UA-213), so the theme is also set
-                // through the app's copy, the one the components read.
-                .galleryEnvironment(theme)
             // Text at the largest sizes measures short on a first layout now and then; lay it out once first.
             let warmUp = UIHostingController(rootView: hosted)
             _ = warmUp.sizeThatFits(in: CGSize(width: width, height: .greatestFiniteMagnitude))

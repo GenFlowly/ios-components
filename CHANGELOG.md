@@ -19,6 +19,11 @@ or "None". The weekly upgrade PR copies them into its description.
 - `UITestKit`: contrast the audit can't tie to an element is set aside wherever it appears, not only under a tab bar.
   It's text in a system fade or partly off screen, such as a row's last line cut by the bottom edge of the screen,
   which failed the gallery's walk in Hindi on the iOS 27.2 runtime. Text that really fails contrast is an element.
+- The gallery and its tests load one copy of `DesignKit` instead of three. The test target linked `DesignKit`,
+  which the app links too, so Xcode built that product as a framework but still linked the `DesignKit` target into
+  the app (through `ComponentKit`, `LocalizationKit` and `GestureKit`) and into the tests (through `TestKit`). Each
+  copy had its own theme key, and a theme set in a test drew magenta in the app's views. The test target now links
+  only `TestKit`, so Xcode builds the shared target once, and the gallery's workaround for it is gone.
 
 ### Upgrade notes
 - None.

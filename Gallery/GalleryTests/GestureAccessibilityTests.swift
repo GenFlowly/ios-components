@@ -1,3 +1,4 @@
+import DesignKit
 import SwiftUI
 import Testing
 import UIKit
@@ -25,7 +26,7 @@ struct GestureAccessibilityTests {
         try #require(Self.accessibilityRuntime, "the accessibility runtime is on")
         let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let window = UIWindow(windowScene: scene)
-        window.rootViewController = UIHostingController(rootView: view.galleryTheme(.warm))
+        window.rootViewController = UIHostingController(rootView: view.theme(.warm))
         window.makeKeyAndVisible()
         window.layoutIfNeeded()
         return window

@@ -34,7 +34,7 @@ struct GalleryThemeTests {
             _ = ImageRenderer(content: GalleryRoot(initialTheme: theme)).uiImage
             _ = ImageRenderer(content: GalleryRoot(initialTheme: theme, initialPage: "rows")).uiImage
             for page in GalleryPage.all {
-                _ = ImageRenderer(content: NavigationStack { page.view() }.galleryEnvironment(theme).frame(width: 400, height: 2000)).uiImage
+                _ = ImageRenderer(content: NavigationStack { page.view() }.theme(theme.theme).environment(GalleryLanguage.freshChoice()).frame(width: 400, height: 2000)).uiImage
             }
         }
     }

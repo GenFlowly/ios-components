@@ -12,7 +12,6 @@
 		F84F5E870608D0756996013D /* GestureKit in Frameworks */ = {isa = PBXBuildFile; productRef = 5D6AE94D669F0A7A498703EB /* GestureKit */; };
 		9F231140C6FBFB3342484607 /* LocalizationKit in Frameworks */ = {isa = PBXBuildFile; productRef = 000544F1BCD4C1750A42C0D8 /* LocalizationKit */; };
 		5A57B07BF7B52690307EC0C7 /* TestKit in Frameworks */ = {isa = PBXBuildFile; productRef = AE02F82704722981D867678D /* TestKit */; };
-		B5E9EFCA33CA0AEF78A6CC3F /* DesignKit in Frameworks */ = {isa = PBXBuildFile; productRef = 4DB56B74F342D09DD2336669 /* DesignKit */; };
 		44186A9D4808E44EDF172F8C /* UITestKit in Frameworks */ = {isa = PBXBuildFile; productRef = A676E2B3D45980385F46C12F /* UITestKit */; };
 		C032A50DD90BFB57372FA126 /* SnapshotTesting in Frameworks */ = {isa = PBXBuildFile; productRef = 892D523E8D0ED56204CCE344 /* SnapshotTesting */; };
 /* End PBXBuildFile section */
@@ -75,7 +74,6 @@
 			buildActionMask = 2147483647;
 			files = (
 				5A57B07BF7B52690307EC0C7 /* TestKit in Frameworks */,
-				B5E9EFCA33CA0AEF78A6CC3F /* DesignKit in Frameworks */,
 				C032A50DD90BFB57372FA126 /* SnapshotTesting in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -159,7 +157,6 @@
 			name = GalleryTests;
 			packageProductDependencies = (
 				AE02F82704722981D867678D /* TestKit */,
-				4DB56B74F342D09DD2336669 /* DesignKit */,
 				892D523E8D0ED56204CCE344 /* SnapshotTesting */,
 			);
 			productName = GalleryTests;
@@ -562,11 +559,6 @@
 			isa = XCSwiftPackageProductDependency;
 			package = FA7D7D7C97264C9F332E5A22;
 			productName = TestKit;
-		};
-		4DB56B74F342D09DD2336669 /* DesignKit */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = FA7D7D7C97264C9F332E5A22;
-			productName = DesignKit;
 		};
 		A676E2B3D45980385F46C12F /* UITestKit */ = {
 			isa = XCSwiftPackageProductDependency;

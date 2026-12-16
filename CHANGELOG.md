@@ -14,6 +14,9 @@ or "None". The weekly upgrade PR copies them into its description.
 - The gallery's five per-language page audits are gone. The walk audits every page in all 12 configurations, so
   they only repeated it, at the cost of about 15 minutes of CI. The difference: they scrolled each page, while the
   walk audits what's on screen.
+- The library's CI on pushes and PRs runs only the fast checks: scripts, imports, translations, the package's tests
+  and the gallery's unit and screenshot tests, with the coverage gate. The gallery's UI tests and its audit walk move
+  to `nightly.yml`, which runs every night and by hand, and blocks nothing.
 
 ### Fixed
 - `UITestKit`: contrast the audit can't tie to an element is set aside wherever it appears, not only under a tab bar.

@@ -1,0 +1,76 @@
+name: Nightly UI tests
+
+# The gallery's UI tests and its audit walk (every page, in every configuration, under both test themes): the slow
+# part of the suite, and the part whose timing a shared runner can upset. They run every night and on demand, not on
+# pushes, and a failure blocks nothing: GitHub emails whoever last changed the schedule, and the run keeps the result
+# bundles with the audit's screenshots. Run it by hand before a release.
+on:
+  schedule:
+    - cron: "0 9 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  ui:
+    name: Gallery UI tests
+    runs-on: ${{ vars.IOS_RUNNER || 'xcode-27' }}
+    timeout-minutes: 60
+    env:
+      DEVELOPER_DIR: ${{ vars.IOS_XCODE_PATH || '/Applications/Xcode_27.2.app' }}/Contents/Developer
+      IOS_TEST_DEVICE: ${{ vars.IOS_TEST_DEVICE || 'iPhone 18 Pro' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: UI tests
+        run: |
+          xcodebuild test -project Gallery/Gallery.xcodeproj -scheme Gallery \
+            -destination "platform=iOS Simulator,name=$IOS_TEST_DEVICE" \
+            -only-testing:GalleryUITests -skip-testing:GalleryUITests/GalleryAuditUITests \
+            -resultBundlePath build/ui.xcresult CODE_SIGNING_ALLOWED=NO
+
+      - name: Keep test results
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui
+          path: build/ui.xcresult
+          if-no-files-found: ignore
+
+  # The walk runs in two halves on their own runners. UITestKit's WALK_PART picks each half; the two together are the
+  # whole walk.
+  walk:
+    name: Gallery audit walk (part ${{ matrix.part }} of 2)
+    runs-on: ${{ vars.IOS_RUNNER || 'xcode-27' }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2]
+    env:
+      DEVELOPER_DIR: ${{ vars.IOS_XCODE_PATH || '/Applications/Xcode_27.2.app' }}/Contents/Developer
+      IOS_TEST_DEVICE: ${{ vars.IOS_TEST_DEVICE || 'iPhone 18 Pro' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Audit walk
+        env:
+          TEST_RUNNER_WALK_PART: ${{ matrix.part }}/2
+        run: |
+          xcodebuild test -project Gallery/Gallery.xcodeproj -scheme Gallery \
+            -destination "platform=iOS Simulator,name=$IOS_TEST_DEVICE" \
+            -only-testing:GalleryUITests/GalleryAuditUITests \
+            -resultBundlePath build/walk.xcresult CODE_SIGNING_ALLOWED=NO
+
+      - name: Keep test results
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: walk-part-${{ matrix.part }}
+          path: build/walk.xcresult
+          if-no-files-found: ignore

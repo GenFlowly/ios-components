@@ -19,8 +19,10 @@ and each app fills them with its own palette, in light and dark. Components read
 
 `dependencies.json` holds the same table; the template's `check_dependencies.py` fails on any other import.
 
-The **gallery app** (`Gallery/`) shows every component in every state, and is the iOS Storybook. CI runs the package's
-tests and the gallery's tests, then merges the two result bundles, so one coverage report covers every module.
+The **gallery app** (`Gallery/`) shows every component in every state, and is the iOS Storybook. On every push, CI runs
+the package's tests and the gallery's unit and screenshot tests, then merges the two result bundles, so one coverage
+report covers every module. The gallery's UI tests and its audit walk run every night (`nightly.yml`), and by hand
+before a release.
 
 ## Rules
 
@@ -34,7 +36,7 @@ tests and the gallery's tests, then merges the two result bundles, so one covera
 6. 85% line coverage per module, except `UITestKit` (`coverage.json` leaves it out; decided 2026-12-15). Its code
    runs only inside UI tests, and Xcode doesn't record coverage for a package that only a UI test bundle links: the
    counters are compiled in, but the report drops its files. Its rules (`AuditFilter`, `WalkConfiguration`,
-   `HardcodedText`) are unit-tested to 100%, and the starter's and the gallery's walks run the rest on every CI run.
+   `HardcodedText`) are unit-tested to 100%, and the starter's and the gallery's walks run the rest.
    Every user-facing string in the nine languages, under the template's rules.
 
 ## Working on the library

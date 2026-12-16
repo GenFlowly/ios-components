@@ -4,10 +4,19 @@ name: Nightly UI tests
 # part of the suite, and the part whose timing a shared runner can upset. They run every night and on demand, not on
 # pushes, and a failure blocks nothing: GitHub emails whoever last changed the schedule, and the run keeps the result
 # bundles with the audit's screenshots. Run it by hand before a release.
+#
+# Run by hand with "record" on, it instead records every screenshot reference on this runner's simulator, which is
+# the one CI compares against, and keeps them as the "snapshots" artifact to check and commit. Simulators on other
+# iOS versions draw some system controls differently, so references recorded elsewhere fail here.
 on:
   schedule:
     - cron: "0 9 * * *"
   workflow_dispatch:
+    inputs:
+      record:
+        description: Record the gallery's screenshot references instead of running the UI tests
+        type: boolean
+        default: false
 
 concurrency:
   group: nightly
@@ -17,8 +26,37 @@ permissions:
   contents: read
 
 jobs:
+  record:
+    name: Record screenshot references
+    if: inputs.record
+    runs-on: ${{ vars.IOS_RUNNER || 'xcode-27' }}
+    timeout-minutes: 45
+    env:
+      DEVELOPER_DIR: ${{ vars.IOS_XCODE_PATH || '/Applications/Xcode_27.2.app' }}/Contents/Developer
+      IOS_TEST_DEVICE: ${{ vars.IOS_TEST_DEVICE || 'iPhone 18 Pro' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # A test that records a reference fails, so the images are this step's result, not its exit code.
+      - name: Record
+        env:
+          TEST_RUNNER_SNAPSHOT_TESTING_RECORD: all
+        run: |
+          xcodebuild test -project Gallery/Gallery.xcodeproj -scheme Gallery \
+            -destination "platform=iOS Simulator,name=$IOS_TEST_DEVICE" \
+            -only-testing:GalleryTests \
+            -resultBundlePath build/record.xcresult CODE_SIGNING_ALLOWED=NO || true
+
+      - name: Keep the references
+        uses: actions/upload-artifact@v4
+        with:
+          name: snapshots
+          path: Gallery/GalleryTests/__Snapshots__
+          if-no-files-found: error
+
   ui:
     name: Gallery UI tests
+    if: ${{ !inputs.record }}
     runs-on: ${{ vars.IOS_RUNNER || 'xcode-27' }}
     timeout-minutes: 60
     env:
@@ -46,6 +84,7 @@ jobs:
   # whole walk.
   walk:
     name: Gallery audit walk (part ${{ matrix.part }} of 2)
+    if: ${{ !inputs.record }}
     runs-on: ${{ vars.IOS_RUNNER || 'xcode-27' }}
     timeout-minutes: 90
     strategy:

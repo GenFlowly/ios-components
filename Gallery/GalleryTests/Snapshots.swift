@@ -26,7 +26,8 @@ enum SnapshotConfiguration: String, CaseIterable {
 
 /// Compares a view with its reference images under both test themes in every configuration: 8 images per call,
 /// stored in `__Snapshots__` next to the test. A missing reference is recorded on the first run; set
-/// `SNAPSHOT_TESTING_RECORD=never` (CI sets `TEST_RUNNER_SNAPSHOT_TESTING_RECORD=never`) to fail instead.
+/// `SNAPSHOT_TESTING_RECORD=never` (CI sets `TEST_RUNNER_SNAPSHOT_TESTING_RECORD=never`) to fail instead. References
+/// come from CI's simulator: run the nightly workflow by hand with "record" on, and commit its "snapshots" artifact.
 @MainActor
 func assertComponentSnapshots<V: View>(
     of view: V,

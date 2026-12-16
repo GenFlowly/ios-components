@@ -2,6 +2,7 @@ import DesignKit
 import SwiftUI
 import TestKit
 import Testing
+import UIKit
 @testable import Gallery
 
 @Suite("Gallery test themes")
@@ -31,11 +32,23 @@ struct GalleryThemeTests {
     @MainActor
     @Test func pagesRenderUnderBothThemes() {
         for theme in GalleryTheme.allCases {
-            _ = ImageRenderer(content: GalleryRoot(initialTheme: theme)).uiImage
-            _ = ImageRenderer(content: GalleryRoot(initialTheme: theme, initialPage: "rows")).uiImage
+            render(GalleryRoot(initialTheme: theme))
+            render(GalleryRoot(initialTheme: theme, initialPage: "rows"))
             for page in GalleryPage.all {
-                _ = ImageRenderer(content: NavigationStack { page.view() }.theme(theme.theme).environment(GalleryLanguage.freshChoice()).frame(width: 400, height: 2000)).uiImage
+                render(NavigationStack { page.view() }.theme(theme.theme).environment(GalleryLanguage.freshChoice()))
             }
+        }
+    }
+
+    /// Draws a view the way the app shows it, through a hosting controller. `ImageRenderer` can't draw the UIKit-backed
+    /// views the pages use, such as `NavigationStack`, and SwiftUI can stop the test process while it tears one down.
+    @MainActor
+    private func render(_ view: some View) {
+        let host = UIHostingController(rootView: view)
+        host.view.frame = CGRect(x: 0, y: 0, width: 400, height: 2000)
+        host.view.layoutIfNeeded()
+        _ = UIGraphicsImageRenderer(bounds: host.view.bounds).image { _ in
+            host.view.drawHierarchy(in: host.view.bounds, afterScreenUpdates: true)
         }
     }
 }

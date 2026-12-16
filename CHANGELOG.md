@@ -11,6 +11,9 @@ or "None". The weekly upgrade PR copies them into its description.
 
 ### Changed
 - `UITestKit`: a `WALK_ONLY` name that isn't a configuration stops the walk instead of being skipped.
+- The gallery's five per-language page audits are gone. The walk audits every page in all 12 configurations, so
+  they only repeated it, at the cost of about 15 minutes of CI. The difference: they scrolled each page, while the
+  walk audits what's on screen.
 
 ### Fixed
 - Nothing yet.

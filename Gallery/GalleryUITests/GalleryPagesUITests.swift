@@ -1,14 +1,8 @@
-import UITestKit
 import XCTest
 
-/// Opens every gallery page and runs Apple's accessibility audit over the whole of it, in English, the tall scripts
-/// (Hindi, Bengali) and right to left (Arabic); then works each component the way a person would.
+/// Works each component on its gallery page the way a person would. The accessibility audit of every page is
+/// `GalleryAuditUITests`, the walk.
 final class GalleryPagesUITests: XCTestCase {
-    static let pages = [
-        "theme", "rows", "buttons", "iconButtons", "toast", "deleteConfirmation", "flow", "progress", "statusPill",
-        "screens", "language", "numbers",
-    ]
-
     override func setUp() {
         continueAfterFailure = false
     }
@@ -38,131 +32,6 @@ final class GalleryPagesUITests: XCTestCase {
     private func goBack(in app: XCUIApplication) {
         app.navigationBars.buttons.element(boundBy: 0).tap()
         XCTAssertTrue(app.navigationBars["Gallery"].waitForExistence(timeout: 10))
-    }
-
-    /// Audits what's on screen, then scrolls a screen further and audits again, until the page's last text is in
-    /// view. Each issue is kept, once, with a screenshot, rather than stopping the walk, so one run lists them all.
-    @MainActor
-    private func auditWholePage(_ page: String, in app: XCUIApplication, language: String, problems: inout [String]) throws {
-        let scroll = app.scrollViews.firstMatch
-        for position in 0..<10 {
-            let found = try confirmedFindings(page, in: app, language: language).filter { !problems.contains($0) }
-            if !found.isEmpty {
-                let shot = XCTAttachment(screenshot: app.screenshot())
-                shot.name = "\(page)-\(position)"
-                shot.lifetime = .keepAlways
-                add(shot)
-                problems += found
-            }
-            guard scroll.exists, let last = scroll.staticTexts.allElementsBoundByIndex.last else { return }
-            if app.windows.firstMatch.frame.contains(last.frame) { return }
-            scroll.swipeUp(velocity: .slow)
-        }
-    }
-
-    /// The audit's findings that show up on two passes two seconds apart, once the screen is still: right after a
-    /// scroll the accessibility tree can hold old frames, and the audit then reads contrast for text over pixels
-    /// that belong to something else. Real defects show on every pass.
-    @MainActor
-    private func confirmedFindings(_ page: String, in app: XCUIApplication, language: String) throws -> [String] {
-        waitForStillness(app)
-        let first = try findings(page, in: app, language: language)
-        guard !first.isEmpty else { return [] }
-        sleep(2)
-        let second = try findings(page, in: app, language: language)
-        return first.filter(second.contains)
-    }
-
-    /// The audit's findings, less those UITestKit's walk sets aside (`AuditFilter`): contrast under the system's bars
-    /// and fades, and what the audit misreads in Hindi and Bengali.
-    @MainActor
-    private func findings(_ page: String, in app: XCUIApplication, language: String) throws -> [String] {
-        let scene = AuditScene(
-            window: app.windows.firstMatch.frame,
-            navigationBar: app.navigationBars.firstMatch.exists ? app.navigationBars.firstMatch.frame : .zero
-        )
-        // On a busy machine the audit can run out of time; it is tried again, as UITestKit's walk does.
-        for attempt in 1...AuditedUITestCase.auditAttempts {
-            do {
-                return try auditOnce(page, in: app, scene: scene, language: language)
-            } catch let error as NSError where AuditedUITestCase.isTimeout(error) && attempt < AuditedUITestCase.auditAttempts {
-                sleep(3)
-            }
-        }
-        return []
-    }
-
-    @MainActor
-    private func auditOnce(_ page: String, in app: XCUIApplication, scene: AuditScene, language: String) throws -> [String] {
-        var found: [String] = []
-        try app.performAccessibilityAudit { issue in
-            let finding = AuditFinding(
-                kind: AuditedUITestCase.kind(of: issue.auditType),
-                frame: issue.element?.frame ?? .zero,
-                hasElement: issue.element != nil,
-                label: issue.element?.label ?? "",
-                identifier: issue.element?.identifier ?? "",
-                detail: issue.detailedDescription
-            )
-            if AuditFilter.isSystemOwned(finding, in: scene, language: language) { return true }
-            let element = issue.element.map { "\($0.elementType.rawValue) '\($0.label)' \($0.identifier)" } ?? "no element"
-            let line = "\(page): \(issue.compactDescription) on \(element)"
-            if !found.contains(line) { found.append(line) }
-            return true
-        }
-        return found
-    }
-
-    /// Waits until on-screen text stops moving.
-    @MainActor
-    private func waitForStillness(_ app: XCUIApplication) {
-        usleep(600_000)
-        let probe = app.staticTexts.firstMatch
-        guard probe.exists else { return }
-        var last = probe.frame
-        for _ in 0..<10 {
-            usleep(400_000)
-            if probe.frame == last { return }
-            last = probe.frame
-        }
-    }
-
-    @MainActor
-    private func auditEveryPage(language: String, locale: String, appearance: String = "light") throws {
-        let app = launch(language: language, locale: locale, appearance: appearance)
-        var problems: [String] = []
-        try auditWholePage("root", in: app, language: language, problems: &problems)
-        for page in Self.pages where page != "theme" {
-            open(page, in: app)
-            try auditWholePage(page, in: app, language: language, problems: &problems)
-            goBack(in: app)
-        }
-        XCTAssertTrue(problems.isEmpty, "\(problems.count) audit issues in \(language) \(appearance):\n" + problems.joined(separator: "\n"))
-    }
-
-    @MainActor
-    func testEveryPagePassesTheAuditInEnglish() throws {
-        try auditEveryPage(language: "en", locale: "en_US")
-    }
-
-    @MainActor
-    func testEveryPagePassesTheAuditInEnglishDark() throws {
-        try auditEveryPage(language: "en", locale: "en_US", appearance: "dark")
-    }
-
-    @MainActor
-    func testEveryPagePassesTheAuditInHindi() throws {
-        try auditEveryPage(language: "hi", locale: "hi_IN")
-    }
-
-    @MainActor
-    func testEveryPagePassesTheAuditInBengali() throws {
-        try auditEveryPage(language: "bn", locale: "bn_BD")
-    }
-
-    @MainActor
-    func testEveryPagePassesTheAuditInArabic() throws {
-        try auditEveryPage(language: "ar", locale: "ar_EG")
     }
 
     @MainActor

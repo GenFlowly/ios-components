@@ -9,11 +9,28 @@ or "None". The weekly upgrade PR copies them into its description.
 - Nothing yet.
 
 ### Changed
+- Nothing yet.
+
+### Fixed
+- Nothing yet.
+
+### Upgrade notes
+- None.
+
+## 1.0.1 (2026-12-15)
+
+### Added
+- None.
+
+### Changed
 - The 85% coverage gate leaves out `UITestKit`, whose code runs only inside UI tests, where Xcode records no
   coverage for a package that only a UI test bundle links (README, rule 6).
 
 ### Fixed
-- Nothing yet.
+- `UITestKit`: the walk sets aside "may be clipped at larger Dynamic Type sizes" on Japanese text
+  (`AuditFilter.isJapaneseWrapMisread`). The audit predicts it, but the text wraps with nothing cut at the largest
+  sizes, such as `LanguagePicker`'s "日本語（iPhoneの設定）", which failed the starter's walk on Xcode 27.2. The
+  gallery's own allowance for it is gone.
 
 ### Upgrade notes
 - None.

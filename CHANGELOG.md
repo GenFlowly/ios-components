@@ -35,6 +35,11 @@ or "None". The weekly upgrade PR copies them into its description.
   template's `coverage_gate.py --derived-data`) instead of Xcode's report, which left a different package module out
   of the gallery's run each time, so a module could read as almost untested: ComponentKit at 10.84% instead of about
   94%. `coverage.json` names the gallery app's folder, `Gallery/Gallery/`.
+- The gallery's screenshots no longer show short lines just outside both ends of every capsule, such as `StatusPill`'s.
+  They were drawn from the hosted view's layer on its own, which draws a capsule's border differently from the screen.
+  They're now drawn through a window with `drawHierarchy`, the way the app draws, a band at a time, as a single draw
+  over about 8,000 pixels tall comes back empty. Animations hold still at their start, so a spinner draws the same
+  every time. Every reference is recorded again on CI's simulator.
 
 ### Upgrade notes
 - None.

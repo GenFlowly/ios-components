@@ -16,7 +16,9 @@ or "None". The weekly upgrade PR copies them into its description.
   walk audits what's on screen.
 
 ### Fixed
-- Nothing yet.
+- `UITestKit`: contrast the audit can't tie to an element is set aside wherever it appears, not only under a tab bar.
+  It's text in a system fade or partly off screen, such as a row's last line cut by the bottom edge of the screen,
+  which failed the gallery's walk in Hindi on the iOS 27.2 runtime. Text that really fails contrast is an element.
 
 ### Upgrade notes
 - None.

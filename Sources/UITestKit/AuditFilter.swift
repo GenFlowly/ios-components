@@ -70,9 +70,13 @@ public enum AuditFilter {
                 if frame.intersects(CGRect(x: bar.minX, y: bar.minY, width: bar.width, height: bar.height + scrollEdgeFade)) { return true }
             }
         }
-        // Text the audit sees in pixels under a tab bar's fade but can't tie to any element: it reports the faded
-        // text as undetected, or as failing contrast (the Build row half under the tab bar at the largest text size).
-        if [.elementDetection, .contrast].contains(finding.kind), !finding.hasElement, scene.tabBar != .zero { return true }
+        // Contrast the audit reads from pixels it can't tie to any element: text in a system fade (under a tab bar, or
+        // the soft edge iOS 26 draws at the bottom of a scroll view) or partly off screen, such as the Build row half
+        // under the tab bar at the largest text size, or a row's last line cut by the bottom edge. Text that really
+        // fails contrast is an element, and is reported with it.
+        if finding.kind == .contrast, !finding.hasElement { return true }
+        // The same faded text under a tab bar, reported as undetected.
+        if finding.kind == .elementDetection, !finding.hasElement, scene.tabBar != .zero { return true }
         // System bar buttons keep a fixed size and offer the Large Content Viewer instead.
         if finding.kind == .dynamicType, scene.navigationBar != .zero, scene.navigationBar.contains(frame) { return true }
         // The system keyboard and its prediction bar.

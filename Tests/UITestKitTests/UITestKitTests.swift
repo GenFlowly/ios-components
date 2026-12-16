@@ -6,13 +6,33 @@ import XCTest
 @Suite("Walk configurations")
 struct WalkConfigurationTests {
     @Test func walkOnlyPicksConfigurationsByName() {
-        #expect(WalkMatrix.standard(only: "hi, ar").map(\.description) == ["hi", "ar"])
-        #expect(WalkMatrix.standard(only: "").count == 12)
-        #expect(WalkMatrix.standard(only: "klingon").isEmpty)
+        #expect(WalkMatrix.standard(only: "hi, ar", part: nil).map(\.description) == ["hi", "ar"])
+        #expect(WalkMatrix.standard(only: "", part: nil).count == 12)
+        #expect(WalkMatrix.unknownNames(in: "hi, klingon,bounded-strings") == ["klingon"])
+        #expect(WalkMatrix.unknownNames(in: "light,dark,light-largest-text,zh-Hans,hi,es").isEmpty)
+    }
+
+    /// CI splits the walk across jobs with WALK_PART; the parts together are the whole walk, each configuration once.
+    @Test(arguments: [1, 2, 3, 5, 12, 13])
+    func thePartsOfTheWalkCoverItOnce(_ count: Int) {
+        let whole = WalkMatrix.standard(only: nil, part: nil).map(\.description)
+        let parts = (1...count).map { WalkMatrix.standard(only: nil, part: "\($0)/\(count)").map(\.description) }
+        #expect(parts.flatMap { $0 } == whole)
+        #expect(parts.map(\.count).max()! - parts.map(\.count).min()! <= 1)
+    }
+
+    @Test func aPartIsReadAsPartOfCount() {
+        #expect(WalkMatrix.parsePart("1/2")! == (1, 2))
+        #expect(WalkMatrix.parsePart(" 2 / 2 ")! == (2, 2))
+        #expect(WalkMatrix.parsePart("3/2") == nil)
+        #expect(WalkMatrix.parsePart("0/2") == nil)
+        #expect(WalkMatrix.parsePart("half") == nil)
+        #expect(WalkMatrix.standard(only: nil, part: "1/2").map(\.description) == ["light", "dark", "light-largest-text", "zh-Hans", "hi", "es"])
+        #expect(WalkMatrix.standard(only: "hi,ar,ja", part: "2/2").map(\.description) == ["ar", "ja"])
     }
 
     @Test func theStandardMatrixCoversAppearancesTextSizeLanguagesAndBoundedStrings() {
-        let matrix = WalkMatrix.standard(only: nil)
+        let matrix = WalkMatrix.standard(only: nil, part: nil)
         #expect(matrix.map(\.description) == [
             "light", "dark", "light-largest-text",
             "zh-Hans", "hi", "es", "bn", "fr", "ar", "pt-BR", "ja", "bounded-strings",

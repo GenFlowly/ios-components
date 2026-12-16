@@ -58,16 +58,58 @@ public enum WalkMatrix {
     public static let languages = ["en", "zh-Hans", "hi", "es", "bn", "fr", "ar", "pt-BR", "ja"]
 
     /// Light, dark and the largest text size in English; then each other language in light; then the bounded-string
-    /// pseudolanguage. Set `WALK_ONLY` (from xcodebuild, `TEST_RUNNER_WALK_ONLY=hi,ar`) to run some of them while
-    /// fixing a finding; CI never sets it.
+    /// pseudolanguage.
+    ///
+    /// Two settings narrow it, from xcodebuild as `TEST_RUNNER_…`:
+    /// - `WALK_ONLY=hi,ar` runs the named configurations, while fixing a finding. A name that isn't a configuration
+    ///   stops the walk, so a typo can't skip one.
+    /// - `WALK_PART=1/2` runs the first of two equal parts, so CI can split the walk across jobs; the parts together
+    ///   are the whole walk.
     public static func standard(
         languages: [String] = languages,
-        only: String? = ProcessInfo.processInfo.environment["WALK_ONLY"]
+        only: String? = ProcessInfo.processInfo.environment["WALK_ONLY"],
+        part: String? = ProcessInfo.processInfo.environment["WALK_PART"]
     ) -> [WalkConfiguration] {
-        let all = everything(languages: languages)
-        guard let only, !only.isEmpty else { return all }
-        let wanted = Set(only.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) })
-        return all.filter { wanted.contains($0.description) }
+        var walk = everything(languages: languages)
+        if let only, !only.isEmpty {
+            let unknown = unknownNames(in: only, languages: languages)
+            precondition(unknown.isEmpty, "WALK_ONLY names \(unknown), which aren't configurations: \(walk.map(\.description))")
+            let wanted = Set(names(in: only))
+            walk = walk.filter { wanted.contains($0.description) }
+        }
+        if let part, !part.isEmpty {
+            guard let (index, count) = parsePart(part) else {
+                preconditionFailure("WALK_PART is \"\(part)\"; it takes the form 1/2")
+            }
+            walk = slice(walk, part: index, of: count)
+        }
+        return walk
+    }
+
+    /// "2/3" as (2, 3); nil unless 1 ≤ part ≤ count.
+    static func parsePart(_ text: String) -> (Int, Int)? {
+        let numbers = text.split(separator: "/").map { Int($0.trimmingCharacters(in: .whitespaces)) }
+        guard numbers.count == 2, let part = numbers[0], let count = numbers[1], count > 0, (1...count).contains(part) else {
+            return nil
+        }
+        return (part, count)
+    }
+
+    /// The `part`th of `count` runs of consecutive configurations, as equal in size as they can be.
+    static func slice(_ walk: [WalkConfiguration], part: Int, of count: Int) -> [WalkConfiguration] {
+        let start = walk.count * (part - 1) / count
+        let end = walk.count * part / count
+        return Array(walk[start..<end])
+    }
+
+    /// The names in a `WALK_ONLY` list that aren't configurations of the walk.
+    static func unknownNames(in only: String, languages: [String] = languages) -> [String] {
+        let known = Set(everything(languages: languages).map(\.description))
+        return names(in: only).filter { !known.contains($0) }
+    }
+
+    private static func names(in only: String) -> [String] {
+        only.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
     }
 
     static func everything(languages: [String]) -> [WalkConfiguration] {

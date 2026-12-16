@@ -40,8 +40,7 @@ jobs:
     name: Package and gallery tests
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ${{ vars.IOS_RUNNER || 'xcode-27' }}
-    # The gallery's audit walk alone visits every page in 13 configurations under both test themes.
-    timeout-minutes: 120
+    timeout-minutes: 90
     env:
       DEVELOPER_DIR: ${{ vars.IOS_XCODE_PATH || '/Applications/Xcode_27.2.app' }}/Contents/Developer
       IOS_TEST_DEVICE: ${{ vars.IOS_TEST_DEVICE || 'iPhone 18 Pro' }}
@@ -79,13 +78,14 @@ jobs:
             -enableCodeCoverage YES -resultBundlePath build/package.xcresult
 
       # A missing screenshot reference fails instead of being recorded on the runner. xcodebuild hands the tests only
-      # the variables prefixed TEST_RUNNER_, without the prefix.
+      # the variables prefixed TEST_RUNNER_, without the prefix. The audit walk runs in the walk job, beside this one.
       - name: Gallery tests
         env:
           TEST_RUNNER_SNAPSHOT_TESTING_RECORD: never
         run: |
           xcodebuild test -project Gallery/Gallery.xcodeproj -scheme Gallery \
             -destination "platform=iOS Simulator,name=$IOS_TEST_DEVICE" \
+            -skip-testing:GalleryUITests/GalleryAuditUITests \
             -resultBundlePath build/gallery.xcresult CODE_SIGNING_ALLOWED=NO
 
       # One coverage report for both runs: the gallery's UI tests count towards the modules they exercise.
@@ -106,6 +106,41 @@ jobs:
         with:
           name: tests
           path: build/*.xcresult
+          if-no-files-found: ignore
+
+  # The gallery's audit walk (every page, in every configuration, under both test themes) is the slowest test by far, so
+  # it runs in two halves on their own runners, beside the package job. UITestKit's WALK_PART picks each half; the two
+  # together are the whole walk.
+  walk:
+    name: Gallery audit walk (part ${{ matrix.part }} of 2)
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ${{ vars.IOS_RUNNER || 'xcode-27' }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2]
+    env:
+      DEVELOPER_DIR: ${{ vars.IOS_XCODE_PATH || '/Applications/Xcode_27.2.app' }}/Contents/Developer
+      IOS_TEST_DEVICE: ${{ vars.IOS_TEST_DEVICE || 'iPhone 18 Pro' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Audit walk
+        env:
+          TEST_RUNNER_WALK_PART: ${{ matrix.part }}/2
+        run: |
+          xcodebuild test -project Gallery/Gallery.xcodeproj -scheme Gallery \
+            -destination "platform=iOS Simulator,name=$IOS_TEST_DEVICE" \
+            -only-testing:GalleryUITests/GalleryAuditUITests \
+            -resultBundlePath build/walk.xcresult CODE_SIGNING_ALLOWED=NO
+
+      - name: Keep test results
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: walk-part-${{ matrix.part }}
+          path: build/walk.xcresult
           if-no-files-found: ignore
 
   secrets:

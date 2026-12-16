@@ -101,7 +101,8 @@ final class GalleryPagesUITests: XCTestCase {
                 frame: issue.element?.frame ?? .zero,
                 hasElement: issue.element != nil,
                 label: issue.element?.label ?? "",
-                identifier: issue.element?.identifier ?? ""
+                identifier: issue.element?.identifier ?? "",
+                detail: issue.detailedDescription
             )
             if AuditFilter.isSystemOwned(finding, in: scene, language: language) { return true }
             let element = issue.element.map { "\($0.elementType.rawValue) '\($0.label)' \($0.identifier)" } ?? "no element"

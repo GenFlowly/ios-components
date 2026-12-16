@@ -119,6 +119,31 @@ struct TallScriptTests {
     }
 }
 
+@Suite("Japanese wrapping")
+struct JapaneseWrapTests {
+    private let window = CGRect(x: 0, y: 0, width: 402, height: 874)
+
+    private func clipped(_ detail: String) -> AuditFinding {
+        AuditFinding(kind: .textClipped, frame: CGRect(x: 32, y: 220, width: 162, height: 19), label: "日本語（iPhoneの設定）",
+                     detail: detail)
+    }
+
+    @Test func aPredictedClipInTheJapaneseWalkIsSetAside() {
+        let predicted = clipped("Text of this SwiftUI.AccessibilityNode may be clipped at larger Dynamic Type sizes.")
+        #expect(AuditFilter.isJapaneseWrapMisread(predicted, language: "ja"))
+        #expect(AuditFilter.isSystemOwned(predicted, in: AuditScene(window: window), language: "ja"))
+        #expect(!AuditFilter.isJapaneseWrapMisread(predicted, language: "zh-Hans"))
+        #expect(!AuditFilter.isSystemOwned(predicted, in: AuditScene(window: window), language: "en"))
+    }
+
+    @Test func textClippedAtTheWalksOwnSizeIsStillReported() {
+        let now = clipped("Text of this SwiftUI.AccessibilityNode is clipped.")
+        #expect(!AuditFilter.isJapaneseWrapMisread(now, language: "ja"))
+        let contrast = AuditFinding(kind: .contrast, frame: .zero, detail: "larger Dynamic Type sizes")
+        #expect(!AuditFilter.isJapaneseWrapMisread(contrast, language: "ja"))
+    }
+}
+
 @Suite("Audit retries")
 struct AuditRetryTests {
     @Test func onlyTheAuditTimeoutIsRetried() {

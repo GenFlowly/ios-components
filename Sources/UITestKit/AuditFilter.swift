@@ -79,7 +79,16 @@ public enum AuditFilter {
         if finding.detail.contains("TUIPrediction") || finding.detail.contains("UIKeyboard") { return true }
         if scene.keyboard != .zero, scene.keyboard.contains(frame) { return true }
         if isTallScriptMisread(finding, language: language) { return true }
+        if isJapaneseWrapMisread(finding, language: language) { return true }
         return false
+    }
+
+    /// "May be clipped at larger Dynamic Type sizes" on Japanese text that wraps. The audit predicts it from the text
+    /// at the walk's size, yet at the largest sizes the text wraps onto more lines with nothing cut: the language
+    /// list's "日本語（iPhoneの設定）", the gallery's long chip and a long toast, checked on screen (2026-12-15). Text
+    /// clipped at the walk's own size is still reported.
+    public static func isJapaneseWrapMisread(_ finding: AuditFinding, language: String) -> Bool {
+        finding.kind == .textClipped && language == "ja" && finding.detail.contains("larger Dynamic Type sizes")
     }
 
     /// Devanagari (Hindi) and Bengali.

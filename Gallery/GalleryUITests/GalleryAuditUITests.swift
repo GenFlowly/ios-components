@@ -22,13 +22,6 @@ final class GalleryAuditUITests: AuditedUITestCase {
 
     private var pageTitles: Set<String> = []
 
-    /// In Japanese the audit reads wrapped text, such as the brand theme's long chip on the flow page, as "may be
-    /// clipped at larger Dynamic Type sizes", yet at the largest standard size and at accessibility M it wraps onto
-    /// more lines with nothing cut (checked on screen, 2026-12-15), and it passes in the other eight languages.
-    override func isAllowed(_ finding: AuditFinding) -> Bool {
-        finding.kind == .textClipped && configuration.language == "ja"
-    }
-
     func testEveryPageInEveryConfiguration() throws {
         for theme in ["warm", "brand"] {
             self.theme = theme

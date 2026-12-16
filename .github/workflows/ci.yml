@@ -75,7 +75,7 @@ jobs:
         run: |
           xcodebuild test -scheme IOSComponents-Package \
             -destination "platform=iOS Simulator,name=$IOS_TEST_DEVICE" \
-            -enableCodeCoverage YES -resultBundlePath build/package.xcresult
+            -enableCodeCoverage YES -derivedDataPath build/dd-package -resultBundlePath build/package.xcresult
 
       # The gallery's unit and screenshot tests. A missing screenshot reference fails instead of being recorded on the
       # runner. xcodebuild hands the tests only the variables prefixed TEST_RUNNER_, without the prefix.
@@ -85,20 +85,16 @@ jobs:
         run: |
           xcodebuild test -project Gallery/Gallery.xcodeproj -scheme Gallery \
             -destination "platform=iOS Simulator,name=$IOS_TEST_DEVICE" \
-            -only-testing:GalleryTests \
+            -only-testing:GalleryTests -derivedDataPath build/dd-gallery \
             -resultBundlePath build/gallery.xcresult CODE_SIGNING_ALLOWED=NO
 
-      # One coverage report for both runs: the gallery's unit and screenshot tests count towards the modules they draw.
-      - name: Merge results
-        run: xcrun xcresulttool merge build/package.xcresult build/gallery.xcresult --output-path build/tests.xcresult
-
-      # Reports only for now: Xcode's coverage report leaves a different package module out of the gallery's run each
-      # time, and a module left out reads as almost untested. It blocks again once the gate reads the raw counters.
+      # From both runs' raw counters, so the gallery's unit and screenshot tests count towards the modules they draw.
+      # Xcode's own report would leave a different package module out of the gallery's run each time.
       - name: Coverage, 85% per module
-        continue-on-error: true
         run: |
           if [ -f .template/scripts/coverage_gate.py ]; then
-            python3 .template/scripts/coverage_gate.py build/tests.xcresult --config coverage.json
+            python3 .template/scripts/coverage_gate.py --derived-data build/dd-package --derived-data build/dd-gallery \
+              --config coverage.json
           else
             echo "::notice::The template has no coverage_gate.py yet at $TEMPLATE_REF; skipped."
           fi

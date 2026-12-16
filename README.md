@@ -20,11 +20,11 @@ and each app fills them with its own palette, in light and dark. Components read
 `dependencies.json` holds the same table; the template's `check_dependencies.py` fails on any other import.
 
 The **gallery app** (`Gallery/`) shows every component in every state, and is the iOS Storybook. On every push, CI runs
-the package's tests and the gallery's unit and screenshot tests, then merges the two result bundles, so one coverage
-report covers every module. The gallery's UI tests and its audit walk run every night (`nightly.yml`), and by hand
-before a release. Screenshot references are recorded on CI's simulator, since other iOS versions draw some system
-controls differently: run `nightly.yml` by hand with "record" on, check the images in its `snapshots` artifact, and
-commit them.
+the package's tests and the gallery's unit and screenshot tests, and the coverage gate reads both runs' raw counters,
+so the gallery's tests count towards every module they draw. The gallery's UI tests and its audit walk run every night
+(`nightly.yml`), and by hand before a release. Screenshot references are recorded on CI's simulator, since other iOS
+versions draw some system controls differently: run `nightly.yml` by hand with "record" on, check the images in its
+`snapshots` artifact, and commit them.
 
 ## Rules
 

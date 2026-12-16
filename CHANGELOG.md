@@ -31,6 +31,10 @@ or "None". The weekly upgrade PR copies them into its description.
   height moves from one item's to the other's in step with the swipe, and cuts both off at its bottom edge until
   the taller one fits, so nothing below it jumps when the swipe settles, whether it moves on or goes back. Paging
   with the buttons grows or shrinks it the same way.
+- CI's coverage gate blocks again. It reads the raw counters of the package's and the gallery's test runs (the
+  template's `coverage_gate.py --derived-data`) instead of Xcode's report, which left a different package module out
+  of the gallery's run each time, so a module could read as almost untested: ComponentKit at 10.84% instead of about
+  94%. `coverage.json` names the gallery app's folder, `Gallery/Gallery/`.
 
 ### Upgrade notes
 - None.

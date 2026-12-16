@@ -1,4 +1,5 @@
 {
   "threshold": 85,
-  "targets": ["DesignKit", "ComponentKit", "GestureKit", "LocalizationKit", "TestKit", "Gallery.app"]
+  "targets": ["DesignKit", "ComponentKit", "GestureKit", "LocalizationKit", "TestKit", "Gallery.app"],
+  "paths": {"Gallery.app": "Gallery/Gallery/"}
 }

@@ -70,6 +70,27 @@ struct ViewTests {
         #expect(SwipeRowLayout.offset(for: .deleted, width: 400, reveal: 80) == 400)
     }
 
+    @Test func thePagerHeightMovesInStepWithTheSwipe() {
+        #expect(PagerLayout.height(current: 100, neighbor: nil, progress: 0.2) == 100)
+        #expect(PagerLayout.height(current: 100, neighbor: 200, progress: 0) == 100)
+        #expect(PagerLayout.height(current: 100, neighbor: 200, progress: -0.25) == 125)
+        #expect(PagerLayout.height(current: 200, neighbor: 100, progress: 0.25) == 175)
+        #expect(PagerLayout.height(current: 100, neighbor: 200, progress: -1) == 200)
+        #expect(PagerLayout.height(current: 100, neighbor: 200, progress: 1.5) == 200)
+        let layout = PagerLayout(progress: -0.5, neighborSide: .next, gap: 20) {
+            Color.clear.frame(height: 100)
+            Color.clear.frame(height: 200)
+        }
+        let size = UIHostingController(rootView: layout).sizeThatFits(in: CGSize(width: 390, height: CGFloat.greatestFiniteMagnitude))
+        #expect(size.height == 150)
+    }
+
+    @Test func thePagerCutsItemsOffAtItsBottomOnlyWhileTwoShow() {
+        let bounds = CGRect(x: 0, y: 0, width: 100, height: 50)
+        #expect(PagerWindow(gap: 20, isCutting: true).path(in: bounds).boundingRect == CGRect(x: -120, y: -120, width: 340, height: 170))
+        #expect(PagerWindow(gap: 20, isCutting: false).path(in: bounds).boundingRect == CGRect(x: -120, y: -120, width: 340, height: 290))
+    }
+
     @Test func actionsNameThemselves() {
         #expect(EdgeSwipeAction.back.isBack)
         #expect(EdgeSwipeAction.back.systemImage == "chevron.backward")

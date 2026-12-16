@@ -3,7 +3,9 @@ import SwiftUI
 
 /// Items shown one at a time, paged with a sideways drag. The neighbour follows the finger in from the side, a
 /// label names the item while the swipe lasts, and at either end the pager resists like a rubber band. It takes its
-/// height from the item on show, so it sits in a scrolling page; vertical drags stay with the scroll view.
+/// height from the item on show, so it sits in a scrolling page; vertical drags stay with the scroll view. While a
+/// swipe brings in an item of another height, the pager's height moves toward it in step, and whatever doesn't fit
+/// yet is cut off at the pager's bottom edge rather than drawn over what sits below.
 ///
 /// A swipe in from the leading edge strip goes to the edge swipe, not the pager. Content that scrolls sideways
 /// keeps the drag while it can still scroll that way, and selected text keeps it too.
@@ -113,6 +115,7 @@ public struct Pager<Item: Identifiable, Content: View>: View {
                     }
             }
         }
+        .clipShape(PagerWindow(gap: gap, isCutting: neighbor != nil))
         .contentShape(.rect)
         .gesture(GesturePanRecognizer(rank: .pager, isEnabled: items.count > 1, isRightToLeft: layoutDirection == .rightToLeft, onEvent: handle))
         .modifier(PagerMenu(isOn: alternatives.contains(.contextMenuItems), hasPrevious: has(.previous), hasNext: has(.next), go: go))
@@ -203,9 +206,10 @@ public struct Pager<Item: Identifiable, Content: View>: View {
     }
 }
 
-/// The item on show, and the neighbour a swipe brings in beside it. The pager is as tall as the item on show; the
-/// neighbour overlaps and stays out of the height. Placement runs leading to trailing, and SwiftUI mirrors it in a
-/// right-to-left layout.
+/// The item on show, and the neighbour a swipe brings in beside it. The pager is as tall as the item on show at rest
+/// and as the neighbour once it is all the way in, and in between its height moves in step with the swipe, so
+/// nothing below it jumps when the swipe settles either way. Placement runs leading to trailing, and SwiftUI mirrors
+/// it in a right-to-left layout.
 struct PagerLayout: Layout {
     /// How far the item on show has moved, as a share of a page toward the trailing edge.
     var progress: CGFloat
@@ -219,9 +223,17 @@ struct PagerLayout: Layout {
     }
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        guard let current = subviews.first else { return .zero }
-        let size = current.sizeThatFits(ProposedViewSize(width: proposal.width, height: nil))
-        return CGSize(width: proposal.width ?? size.width, height: size.height)
+        let sizes = subviews.map { $0.sizeThatFits(ProposedViewSize(width: proposal.width, height: nil)) }
+        guard let current = sizes.first else { return .zero }
+        let height = Self.height(current: current.height, neighbor: sizes.dropFirst().first?.height, progress: progress)
+        return CGSize(width: proposal.width ?? current.width, height: height)
+    }
+
+    /// How tall the pager is when the item on show, `current` tall, has moved `progress` of a page toward a
+    /// neighbour `neighbor` tall.
+    static func height(current: CGFloat, neighbor: CGFloat?, progress: CGFloat) -> CGFloat {
+        guard let neighbor else { return current }
+        return current + (neighbor - current) * min(abs(progress), 1)
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
@@ -235,6 +247,20 @@ struct PagerLayout: Layout {
                 proposal: ProposedViewSize(width: bounds.width, height: nil)
             )
         }
+    }
+}
+
+/// What the pager shows of its items. While `isCutting`, two items are on screen and it cuts them off at the pager's
+/// bottom edge, so the taller one doesn't run over what sits below. Elsewhere it leaves them a page of room, as far
+/// as an item slides. It stays in place at rest, uncut, so the items keep their identity when a swipe starts.
+struct PagerWindow: Shape {
+    /// The space between two items while both show.
+    var gap: CGFloat
+    var isCutting: Bool
+
+    func path(in rect: CGRect) -> Path {
+        let room = rect.width + gap
+        return Path(CGRect(x: rect.minX - room, y: rect.minY - room, width: rect.width + 2 * room, height: rect.height + (isCutting ? room : 2 * room)))
     }
 }
 

@@ -24,6 +24,10 @@ or "None". The weekly upgrade PR copies them into its description.
   the app (through `ComponentKit`, `LocalizationKit` and `GestureKit`) and into the tests (through `TestKit`). Each
   copy had its own theme key, and a theme set in a test drew magenta in the app's views. The test target now links
   only `TestKit`, so Xcode builds the shared target once, and the gallery's workaround for it is gone.
+- `Pager`: an item taller than the one on show no longer runs over the buttons while it slides in. The pager's
+  height moves from one item's to the other's in step with the swipe, and cuts both off at its bottom edge until
+  the taller one fits, so nothing below it jumps when the swipe settles, whether it moves on or goes back. Paging
+  with the buttons grows or shrinks it the same way.
 
 ### Upgrade notes
 - None.

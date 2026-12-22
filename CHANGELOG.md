@@ -6,6 +6,20 @@ or "None". The weekly upgrade PR copies them into its description.
 ## Unreleased
 
 ### Added
+- Nothing yet.
+
+### Changed
+- Nothing yet.
+
+### Fixed
+- Nothing yet.
+
+### Upgrade notes
+- None.
+
+## 1.0.2 (2026-12-21)
+
+### Added
 - `UITestKit`: `WALK_PART=1/2` runs one of N equal parts of the walk, so CI can split it across jobs; the parts
   together are the whole walk. The library's CI walks the gallery in two parts beside the package job.
 

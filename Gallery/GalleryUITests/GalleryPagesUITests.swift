@@ -85,7 +85,7 @@ final class GalleryPagesUITests: XCTestCase {
         let samples = undoButtons.allElementsBoundByIndex.map(\.frame)
         app.buttons["toast.delete"].tap()
         wait(for: [expectation(for: NSPredicate(format: "count == %d", samples.count + 1), evaluatedWith: undoButtons)], timeout: 5)
-        tapTheNewOne(of: undoButtons, besides: samples, in: app)
+        tapTheNewButton(labelled: "Undo", besides: samples, in: app)
         XCTAssertTrue(app.staticTexts["Taps: 1"].waitForExistence(timeout: 5))
         wait(for: [expectation(for: NSPredicate(format: "count == %d", samples.count), evaluatedWith: undoButtons)], timeout: 5)
 
@@ -160,12 +160,19 @@ final class GalleryPagesUITests: XCTestCase {
         XCTAssertEqual(app.buttons["languagePicker.system"].label, "System, English, from your iPhone")
     }
 
-    /// Taps the element of `query` that isn't at any of `frames`, such as the Undo of a toast that slides in over the
-    /// page's sample toasts, once it has stopped moving. It's tapped where it is, because the query's order isn't
+    /// Taps the button labelled `label` that isn't at any of `frames`, such as the Undo of a toast that slides in over
+    /// the page's sample toasts, once it has stopped moving. It's tapped where it is, because a query's order isn't
     /// stable: an index can name a sample by the time of the tap.
+    ///
+    /// The frames come from one snapshot of the app per look. Reading them through a query resolves each element
+    /// again, a query per frame, which on a slow runner takes long enough for the toast to leave by itself between
+    /// counting the buttons and reading the last one's frame.
     @MainActor
-    private func tapTheNewOne(of query: XCUIElementQuery, besides frames: [CGRect], in app: XCUIApplication) {
-        func newFrame() -> CGRect? { query.allElementsBoundByIndex.map(\.frame).first { !frames.contains($0) } }
+    private func tapTheNewButton(labelled label: String, besides frames: [CGRect], in app: XCUIApplication) {
+        func newFrame() -> CGRect? {
+            guard let snapshot = try? app.snapshot() else { return nil }
+            return Self.buttonFrames(labelled: label, in: snapshot).first { !frames.contains($0) }
+        }
         var last = newFrame()
         for _ in 0..<10 {
             usleep(300_000)
@@ -173,7 +180,12 @@ final class GalleryPagesUITests: XCTestCase {
             if now != nil, now == last { break }
             last = now
         }
-        guard let frame = last else { return XCTFail("Nothing new in \(query)") }
+        guard let frame = last else { return XCTFail("No new \(label) button") }
         app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: frame.midX, dy: frame.midY)).tap()
+    }
+
+    private static func buttonFrames(labelled label: String, in snapshot: any XCUIElementSnapshot) -> [CGRect] {
+        let own = snapshot.elementType == .button && snapshot.label == label ? [snapshot.frame] : []
+        return own + snapshot.children.flatMap { buttonFrames(labelled: label, in: $0) }
     }
 }

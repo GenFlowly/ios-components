@@ -5,6 +5,10 @@ name: Nightly UI tests
 # pushes, and a failure blocks nothing: GitHub emails whoever last changed the schedule, and the run keeps the result
 # bundles with the audit's screenshots. Run it by hand before a release.
 #
+# A test that fails runs once more before it counts as failed: the shared runner's simulator now and then fails to
+# launch or stop the gallery ("Failed to launch", "does not have a process ID", "Failed to terminate"), which says
+# nothing about the components. A failure that repeats is a real one.
+#
 # Run by hand with "record" on, it instead records every screenshot reference on this runner's simulator, which is
 # the one CI compares against, and keeps them as the "snapshots" artifact to check and commit. Simulators on other
 # iOS versions draw some system controls differently, so references recorded elsewhere fail here.
@@ -70,6 +74,7 @@ jobs:
           xcodebuild test -project Gallery/Gallery.xcodeproj -scheme Gallery \
             -destination "platform=iOS Simulator,name=$IOS_TEST_DEVICE" \
             -only-testing:GalleryUITests -skip-testing:GalleryUITests/GalleryAuditUITests \
+            -retry-tests-on-failure -test-iterations 2 \
             -resultBundlePath build/ui.xcresult CODE_SIGNING_ALLOWED=NO
 
       - name: Keep test results
@@ -104,6 +109,7 @@ jobs:
           xcodebuild test -project Gallery/Gallery.xcodeproj -scheme Gallery \
             -destination "platform=iOS Simulator,name=$IOS_TEST_DEVICE" \
             -only-testing:GalleryUITests/GalleryAuditUITests \
+            -retry-tests-on-failure -test-iterations 2 \
             -resultBundlePath build/walk.xcresult CODE_SIGNING_ALLOWED=NO
 
       - name: Keep test results

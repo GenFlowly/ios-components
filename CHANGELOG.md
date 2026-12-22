@@ -40,6 +40,10 @@ or "None". The weekly upgrade PR copies them into its description.
   They're now drawn through a window with `drawHierarchy`, the way the app draws, a band at a time, as a single draw
   over about 8,000 pixels tall comes back empty. Animations hold still at their start, so a spinner draws the same
   every time. Every reference is recorded again on CI's simulator.
+- The nightly UI tests pass on a slow runner. The toast test reads the Undo buttons' frames from one snapshot of the
+  gallery instead of a query per frame, which took long enough for the new toast to leave by itself between counting
+  the buttons and reading the last one. A failed UI test or walk part runs once more before it counts, as the
+  runner's simulator now and then fails to launch or stop the gallery.
 
 ### Upgrade notes
 - None.
